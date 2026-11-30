@@ -69,7 +69,8 @@ def requests(manifest, profile_name, overrides, environ):
     selected.update(overrides)
     valid = set(ARTIFACTS) | {"kotlin", "gradle", "compile_sdk", "build_tools", "ndk", "cmake", "java"}
     for name, value in selected.items():
-        if name not in valid or not isinstance(value, str) or not re.fullmatch(r"\d+(?:\.\d+)*", value) or (name in ("compile_sdk", "java") and not value.isdigit()):
+        pattern = r"\d+" if name == "java" else r"\d+(?:\.\d+)?" if name == "compile_sdk" else r"\d+(?:\.\d+)*"
+        if name not in valid or not isinstance(value, str) or not re.fullmatch(pattern, value):
             raise ValueError(f"Invalid explicit Android version: {name}={value}")
     return {"profile": profile_name or environ.get("ARIA_ANDROID_PROFILE") or manifest["profile"],
             "versions": selected}
@@ -101,8 +102,9 @@ def choose_versions(request, profiles, download=fetch):
 
 
 def platform_package(compile_sdk):
-    # Android 17 introduced the major.minor platform package naming.
-    return "android-" + compile_sdk + (".0" if int(compile_sdk) >= 37 else "")
+    # Numbered minor SDKs keep their suffix. Starting at 37, Google also
+    # spells the base platform with a .0 suffix in the SDK package name.
+    return "android-" + (compile_sdk + ".0" if "." not in compile_sdk and int(compile_sdk) >= 37 else compile_sdk)
 
 
 def fingerprint(value):

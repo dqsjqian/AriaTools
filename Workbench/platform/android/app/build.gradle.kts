@@ -20,7 +20,12 @@ val wbNativeRoot: String = providers.gradleProperty("wbNativeRoot")
 
 android {
     namespace = "com.dqsjqian.ariatools"
-    compileSdk = dependencyVersion("compile_sdk").toInt()
+    compileSdk {
+        val api = dependencyVersion("compile_sdk").split('.')
+        version = if (api.size == 1) release(api.first().toInt()) else release(api.first().toInt()) {
+            minorApiLevel = api[1].toInt()
+        }
+    }
     buildToolsVersion = dependencyVersion("build_tools")
     ndkVersion = dependencyVersion("ndk")
 
@@ -28,8 +33,8 @@ android {
         applicationId = "com.dqsjqian.ariatools"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.2.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

@@ -145,6 +145,15 @@ class AndroidDependencyTests(unittest.TestCase):
     def test_platform_package_preserves_older_integer_sdk_names(self):
         self.assertEqual(module.platform_package("34"), "android-34")
         self.assertEqual(module.platform_package("37"), "android-37.0")
+        self.assertEqual(module.platform_package("37.1"), "android-37.1")
+
+    def test_minor_compile_sdk_is_valid_but_not_a_patch_or_java_version(self):
+        manifest = {"schema": 2, "profile": "test"}
+        self.assertEqual(module.requests(manifest, None, {"compile_sdk": "37.1"}, {})["versions"],
+                         {"compile_sdk": "37.1"})
+        for values in ({"compile_sdk": "37.1.1"}, {"java": "17.1"}):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                module.requests(manifest, None, values, {})
 
     def test_modified_selected_versions_rejected(self):
         self.lock()

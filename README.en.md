@@ -9,8 +9,8 @@
 One C++23 core, four platform view shells: Qt / iOS / Android / Web
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![Release](https://img.shields.io/badge/AriaTools-v1.2.0-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
-[![Framework](https://img.shields.io/badge/Aria-v3.4.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
+[![Source version](https://img.shields.io/badge/AriaTools-v1.2.1-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Framework](https://img.shields.io/badge/Aria-v3.4.1-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Qt6%20%7C%20iOS%20%7C%20Android%20%7C%20Web-lightgrey.svg)](#)
 
@@ -216,7 +216,7 @@ python scripts/build.py --test
 
 Builds use the recorded `dependencies.json` selection without selecting new releases. `FORGEDEPS_HOME` overrides the registered workspace. Sources live in `sources/`; Aria and third-party SDKs live in `build/<name>/<target>/`. Applications link those prefixes directly. Each target keeps one current artifact; changes to versions, compilers, ABI, source contents or recipes rebuild it transactionally and preserve the previous artifact on failure.
 
-This project uses Aria 3.4.0's `aria::i18n` and `aria::app`, configured by ForgeRecipes 0.1.10. Build tooling is pinned in `requirements-build.txt`; the Aria source version and revision are pinned in `dependencies.json`.
+This project uses Aria 3.4.1's `aria::i18n` and `aria::app`, configured by ForgeRecipes 0.1.11. Build tooling is pinned in `requirements-build.txt`; the Aria source version and revision are pinned in `dependencies.json`.
 
 `--aria-root /path/to/Aria` (CMake `ARIA_DIR`, or Tutorial `ARIA_ROOT`) selects editable sources which are still content-hashed and built into the shared SDK. Qt, NDK and Apple SDKs are installed separately; actual toolchain and Qt contents participate in artifact identity. Use `scripts/ci/update_dependencies.py` to change versions, then review and commit the lock.
 
@@ -253,7 +253,7 @@ python scripts/build.py run --platform ios --ios-sdk iphoneos --ios-team YOUR_TE
 
 Install the SDK/NDK/CMake and JDK selected by the
 [Android dependency profile](docs/android-dependencies.md). The current profile
-uses NDK r30, compile SDK 37 and JDK 17. The entry reads exact toolchain versions
+uses NDK r30, compile SDK 37.1 and JDK 17. The entry reads exact toolchain versions
 from `android-dependencies.json`; the native core and APK must use the same selection.
 
 ```bash

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 — 2026-11-30
+
+- Update the Workbench dependency lock to Aria 3.4.1 and Mira 1.4.0, and use ForgeRecipes 0.1.11 with OpenSSL 4.1.0.
+- Update Android to Compose BOM 2026.11.01 and Lifecycle 2.11.1. Compile against SDK 37.1 as required by Compose; the minimum and target SDKs are unchanged.
+
 ## 1.2.0 — 2026-11-25
 
 - Use Aria's localization and application composition modules in Workbench.

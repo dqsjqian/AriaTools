@@ -7,7 +7,7 @@
       "agp_series": "9.4.",
       "kotlin": "2.4.20",
       "gradle": "9.6.0",
-      "compile_sdk": "37",
+      "compile_sdk": "37.1",
       "build_tools": "36.0.0",
       "ndk": "30.0.16248370",
       "cmake": "3.22.1",
@@ -22,26 +22,26 @@
   },
   "resolved": {
     "request_hash": "2c8c1dde253d64ce8a00235c3a6579bccecd507eabffe73c35a6e05655cae310",
-    "profile_hash": "e8db163d2094bc69b2e9205ebbbaadfd5810c40fd92f39e158f437a87eb1732d",
+    "profile_hash": "3c011b8524eb2a506d7729da4cab1b6264cff018571877a8af3f1d50ebcdaa07",
     "versions": {
       "kotlin": "2.4.20",
       "gradle": "9.6.0",
-      "compile_sdk": "37",
+      "compile_sdk": "37.1",
       "build_tools": "36.0.0",
       "ndk": "30.0.16248370",
       "cmake": "3.22.1",
       "java": "17",
       "agp": "9.4.1",
-      "compose_bom": "2026.09.00",
+      "compose_bom": "2026.11.01",
       "activity": "1.13.0",
-      "lifecycle": "2.11.0"
+      "lifecycle": "2.11.1"
     },
-    "validated_profile_sha256": "3d8fac39725d4f6ada458c7f177610b7eec03a4d3929356b16105d6a65368eb7",
+    "validated_profile_sha256": "6cb52800011f6fcbef9af3dfd481c4c15566a86c4d74e291d2d9225375f2dbed",
     "validated_files": {
       "gradle/wrapper/gradle-wrapper.properties": "92fd695b18b5612df2cd2e11459a707881b5d299fc9bcd64c7739b7688fb7689",
-      "gradle/verification-metadata.xml": "b238d2209a41f06acfac3ebe7092cbcda23bd19ee1f5e2cf66aa6d969396e232",
+      "gradle/verification-metadata.xml": "963b82c6b07cb58c10f141332df81573bbbd370cf7170cd31be11e83b4fe99ea",
       "buildscript-gradle.lockfile": "3d22248b82267f2f2c43c4f275ccdbe818be9fdbd574be4e1ace375def469d70",
-      "app/gradle.lockfile": "b0bde1363b182d9e414be413eb4c38c697bb3d99f0d64278a2c0bf6a97fab83c"
+      "app/gradle.lockfile": "6d7f9da0e8020fdc014f1e14062a191d213047128c476e0234b1ebc45a435b58"
     }
   }
 }

@@ -6,9 +6,9 @@ AriaTools' original code is MIT-licensed; see [LICENSE](LICENSE). Dependencies r
 
 | Component | Reviewed selection | Use | License and source |
 |---|---|---|---|
-| Aria | 3.4.0 | Application runtime and adapters | MIT; selected checkout's `LICENSE`, [upstream](https://github.com/dqsjqian/Aria) |
+| Aria | 3.4.1 | Application runtime and adapters | MIT; selected checkout's `LICENSE`, [upstream](https://github.com/dqsjqian/Aria) |
 | nlohmann/json | 3.12.0 | Native application data and HTTP serialization | MIT; `LICENSE.MIT` plus all header SPDX copyright notices, [upstream](https://github.com/nlohmann/json/tree/v3.12.0) |
-| Mira | 1.3.0 | Web HTTP/1 transport through Aria | MIT; [upstream license](https://github.com/dqsjqian/Mira/blob/v1.3.0/LICENSE) and [third-party notices](https://github.com/dqsjqian/Mira/blob/v1.3.0/THIRD_PARTY_NOTICES.md) |
+| Mira | 1.4.0 | Web HTTP/1 transport through Aria | MIT; [upstream license](https://github.com/dqsjqian/Mira/blob/v1.4.0/LICENSE) and [third-party notices](https://github.com/dqsjqian/Mira/blob/v1.4.0/THIRD_PARTY_NOTICES.md) |
 | Qt 6 Core/Gui/Widgets | Installed SDK selected by CMake | Qt desktop shell | The selected Qt distribution's LGPL/GPL/commercial terms and bundled notices apply; [Qt licensing](https://doc.qt.io/qt-6/licensing.html) |
 | OpenSSL | 4.1.0 in dependency selection | Optional TLS dependency; the current Workbench Web target disables TLS | Apache-2.0; [upstream](https://github.com/openssl/openssl/tree/openssl-4.1.0) |
 | doctest | 2.5.3 | Framework tests, not the application runtime | MIT, with embedded Boost-1.0 portions; [upstream](https://github.com/doctest/doctest/tree/v2.5.3) |
@@ -21,9 +21,9 @@ Desktop distributors must preserve applicable notices and meet the terms of the 
 
 ## Android runtime
 
-The reviewed Gradle graph uses Compose BOM 2026.09.00, Activity 1.13.0, Lifecycle 2.11.0, and Kotlin 2.4.20. Its 64 Release binary runtime components and two additional Debug-only Compose tooling components declare Apache-2.0 in publisher POMs. Platform/variant metadata is counted separately from binary libraries. A POM declaration is not proof that every embedded source file has that license.
+The Gradle lock selects Compose BOM 2026.11.01, Activity 1.13.0, Lifecycle 2.11.1, and Kotlin 2.4.20. The newly selected Material 3 ripple (1.5.0) and AndroidX graphics shapes (1.0.1) components declare Apache-2.0 in their publisher POMs. The generated `BUILD-LICENSES.json` identifies the artifacts actually used; platform metadata alone does not mean a library is bundled.
 
-`androidx.graphics:graphics-path:1.0.1` includes a native library and supplies no LICENSE/NOTICE text in its AAR or nested `classes.jar`. The [official 1.0.1 release history](https://developer.android.com/jetpack/androidx/releases/graphics#graphics-path-1.0.1) identifies source revision [8a05a22af450d589ef911d772a001a49dcb05b71](https://android.googlesource.com/platform/frameworks/support/+/8a05a22af450d589ef911d772a001a49dcb05b71/graphics/graphics-path/). Its three compiled C++ sources and included project headers carry Apache-2.0 notices (Android Open Source Project, including 2006, 2013, 2017, and 2022 notices). Its source accesses system Skia path layouts; the inspected build does not compile a bundled Skia source tree and explicitly uses `-nostdlib++`. This source review is specific to 1.0.1, not future versions or other AndroidX libraries.
+`androidx.graphics:graphics-path:1.1.0` declares Apache-2.0 in its [publisher POM](https://dl.google.com/dl/android/maven2/androidx/graphics/graphics-path/1.1.0/graphics-path-1.1.0.pom). Its verified AAR contains native `libandroidx.graphics.path.so` libraries and supplies `META-INF/androidx/graphics/graphics-path/LICENSE.txt`. Preserve that notice when distributing the library. A POM declaration does not replace the notices embedded in a binary.
 
 Android builds generate `assets/licenses/` containing:
 
