@@ -15,25 +15,25 @@
   </defs>
 
   <text x="640" y="72" text-anchor="middle" fill="#f8fafc" font-size="44" font-weight="700">AriaTools · 跨平台 MVVM 演示应用</text>
-  <text x="640" y="116" text-anchor="middle" fill="#94a3b8" font-size="24">16 个业务模块 · 一套 C++ 逻辑 · Qt / iOS / Android 三端原生渲染</text>
+  <text x="640" y="116" text-anchor="middle" fill="#94a3b8" font-size="24">17 个业务模块 · 一套 C++ 逻辑 · Qt / iOS / Android 三端原生渲染 · Web 薄客户端</text>
 
   <g filter="url(#sh)">
     <rect x="60" y="150" width="1160" height="150" rx="18" fill="url(#c1)"/>
-    <text x="640" y="186" text-anchor="middle" fill="#083344" font-size="26" font-weight="700">业务模块层 modules/（16 个）</text>
+    <text x="640" y="186" text-anchor="middle" fill="#083344" font-size="26" font-weight="700">业务模块层 modules/（17 个）</text>
     <text x="640" y="228" text-anchor="middle" fill="#083344" font-size="21">dashboard · notes · calendar · tools · settings · cart · chat · login · search · sync</text>
-    <text x="640" y="262" text-anchor="middle" fill="#164e63" font-size="20">tipcalc · unitconvert · theme · signup · wizard · echo</text>
+    <text x="640" y="262" text-anchor="middle" fill="#164e63" font-size="20">tipcalc · unitconvert · theme · signup · wizard · echo · frameworklab</text>
   </g>
 
   <g filter="url(#sh)">
     <rect x="60" y="330" width="1160" height="150" rx="18" fill="url(#c2)"/>
-    <text x="640" y="366" text-anchor="middle" fill="#ede9fe" font-size="26" font-weight="700">契约与机制层 module_api/（框架内核）</text>
+    <text x="640" y="366" text-anchor="middle" fill="#ede9fe" font-size="26" font-weight="700">契约与机制层 module_api/ + aria::app</text>
     <g text-anchor="middle" fill="#ddd6fe" font-size="21">
-      <text x="230" y="414">NavigatorHost 路由</text>
+      <text x="230" y="414">TypedRouteRegistry 路由</text>
       <text x="520" y="414">MountRegistry 拓展点</text>
       <text x="830" y="414">EventBus 事件总线</text>
       <text x="1080" y="414">capabilities 能力契约</text>
     </g>
-    <text x="640" y="458" text-anchor="middle" fill="#c4b5fd" font-size="18">跨模块零耦合：Push&lt;I&gt; / Resolve(slot) / publish-subscribe，全部走接口与 id</text>
+    <text x="640" y="458" text-anchor="middle" fill="#c4b5fd" font-size="18">跨模块零耦合：navigate&lt;I&gt; / resolve(slot) / publish-subscribe，全部走接口与 id</text>
   </g>
 
   <g filter="url(#sh)">

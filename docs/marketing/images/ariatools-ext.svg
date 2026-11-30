@@ -28,14 +28,14 @@
   <g filter="url(#sh)">
     <rect x="470" y="160" width="340" height="180" rx="18" fill="#3b82f6"/>
     <text x="640" y="200" text-anchor="middle" fill="#eff6ff" font-size="26" font-weight="700">MountRegistry</text>
-    <text x="640" y="244" text-anchor="middle" fill="#dbeafe" font-size="20">Provide / Resolve / SetEnabled</text>
+    <text x="640" y="244" text-anchor="middle" fill="#dbeafe" font-size="20">provide / resolve / set_enabled</text>
     <text x="640" y="286" text-anchor="middle" fill="#93c5fd" font-size="17">无填充物 → 占位（优雅降级）</text>
   </g>
 
   <g filter="url(#sh)">
     <rect x="880" y="160" width="340" height="180" rx="18" fill="url(#p1)"/>
     <text x="1050" y="200" text-anchor="middle" fill="#064e3b" font-size="26" font-weight="700">提供者模块（cart）</text>
-    <text x="1050" y="244" text-anchor="middle" fill="#064e3b" font-size="20">register_mounts 提供 UI</text>
+    <text x="1050" y="244" text-anchor="middle" fill="#064e3b" font-size="20">contribute 提供 UI</text>
     <text x="1050" y="288" text-anchor="middle" fill="#065f46" font-size="17">带参数：typed CartArgs / json</text>
   </g>
 
@@ -49,7 +49,7 @@
     <text x="640" y="432" text-anchor="middle" fill="#e2e8f0" font-size="25" font-weight="600">关键特性</text>
     <g text-anchor="middle" fill="#94a3b8" font-size="20">
       <text x="210" y="478">零耦合：宿主只认槽位 id</text>
-      <text x="560" y="478">热切换：SetEnabled 保留 factory</text>
+      <text x="560" y="478">热切换：set_enabled 保留 factory</text>
       <text x="940" y="478">共享主 VM：与 tab 数据一致</text>
     </g>
     <text x="640" y="510" text-anchor="middle" fill="#64748b" font-size="17">删掉提供者模块 → 槽位自动空置，不崩 · 与导航正交（Push = 新页面实例，Mount = 常驻面板）</text>

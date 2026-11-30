@@ -14,8 +14,8 @@
     </filter>
   </defs>
 
-  <text x="640" y="78" text-anchor="middle" fill="#f8fafc" font-size="46" font-weight="700">Aria · C++20 MVVM 框架底座</text>
-  <text x="640" y="124" text-anchor="middle" fill="#94a3b8" font-size="24">响应式引擎驱动 · 业务零平台依赖 · 一套逻辑三端复用</text>
+  <text x="640" y="78" text-anchor="middle" fill="#f8fafc" font-size="46" font-weight="700">Aria · C++23 MVVM 框架底座</text>
+  <text x="640" y="124" text-anchor="middle" fill="#94a3b8" font-size="24">响应式引擎驱动 · 业务零平台依赖 · 一套逻辑四端复用</text>
 
   <g filter="url(#sh)">
     <rect x="60" y="170" width="1160" height="180" rx="18" fill="url(#g1)"/>
@@ -38,17 +38,17 @@
 
   <text x="640" y="562" text-anchor="middle" fill="#e2e8f0" font-size="26" font-weight="600">平台适配器（同一份业务逻辑）</text>
   <g text-anchor="middle">
-    <rect x="120" y="592" width="220" height="80" rx="14" fill="url(#g2)"/>
-    <text x="230" y="630" fill="#083344" font-size="24" font-weight="600">Qt (桌面)</text>
-    <text x="230" y="656" fill="#164e63" font-size="16">Windows / macOS / Linux</text>
-    <rect x="420" y="592" width="220" height="80" rx="14" fill="url(#g2)"/>
-    <text x="530" y="630" fill="#083344" font-size="24" font-weight="600">UIKit (iOS)</text>
-    <text x="530" y="656" fill="#164e63" font-size="16">child VC / present VC</text>
-    <rect x="720" y="592" width="220" height="80" rx="14" fill="url(#g2)"/>
-    <text x="830" y="630" fill="#083344" font-size="24" font-weight="600">Compose (Android)</text>
-    <text x="830" y="656" fill="#164e63" font-size="16">JNI side-channel</text>
-    <rect x="1020" y="592" width="180" height="80" rx="14" fill="#334155" stroke="#475569"/>
-    <text x="1110" y="624" fill="#cbd5e1" font-size="22" font-weight="600">Web (HttpAdapter)</text>
-    <text x="1110" y="652" fill="#94a3b8" font-size="15">Aria 已支持 · 本项目未接入</text>
+    <rect x="60" y="592" width="260" height="80" rx="14" fill="url(#g2)"/>
+    <text x="190" y="630" fill="#083344" font-size="23" font-weight="600">Qt (桌面)</text>
+    <text x="190" y="656" fill="#164e63" font-size="16">Windows / macOS / Linux</text>
+    <rect x="360" y="592" width="260" height="80" rx="14" fill="url(#g2)"/>
+    <text x="490" y="630" fill="#083344" font-size="23" font-weight="600">UIKit (iOS)</text>
+    <text x="490" y="656" fill="#164e63" font-size="16">child VC / present VC</text>
+    <rect x="660" y="592" width="260" height="80" rx="14" fill="url(#g2)"/>
+    <text x="790" y="630" fill="#083344" font-size="23" font-weight="600">Compose (Android)</text>
+    <text x="790" y="656" fill="#164e63" font-size="16">JNI side-channel</text>
+    <rect x="960" y="592" width="260" height="80" rx="14" fill="url(#g2)"/>
+    <text x="1090" y="630" fill="#083344" font-size="23" font-weight="600">Web (HttpAdapter)</text>
+    <text x="1090" y="656" fill="#164e63" font-size="16">REST / SSE 薄客户端</text>
   </g>
 </svg>
