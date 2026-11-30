@@ -1,15 +1,14 @@
 #pragma once
 //
 // AppCore — Platform-independent application core. Assembles the ServiceHub
-// (stable services) and walks the module registry to build VMs.
-// Contains no UI adapters or BindingEngine (each platform shell holds those).
+// (stable services) and runs the module startup transaction on Aria's
+// application composition types (aria::app). Contains no UI adapters or
+// BindingEngine (each platform shell holds those).
 //
 #include "infra/ServiceHub.h"
-#include "aria/app/app.hpp"
-#include "module_api/ModuleRegistry.h"
+#include "aria/app/module_registry.hpp"
+#include "module_api/IModule.h"
 #include "module_api/ModuleContext.h"
-#include "module_api/MountRegistry.h"
-#include "module_api/NavigatorHost.h"
 
 #include <memory>
 #include <string>
@@ -44,43 +43,36 @@ public:
     void set_ui_executor(aria::async::IExecutor* e) { hub_.set_ui_executor(e); }
     void set_timer(aria::IDelayedScheduler* t)     { hub_.set_timer(t); }
 
-    /// Walk the module registry, create each VM, and populate entries_.
-    /// Idempotent: calling twice is a no-op.
+    /// Register the manifest modules, their page factories and contributions,
+    /// then build each primary VM. A failing step rolls back every earlier
+    /// step (aria::app::ModuleLifecycle); a later call may retry.
+    /// Idempotent once started: calling again is a no-op.
     void load_modules();
 
     [[nodiscard]] const std::vector<ModuleEntry>& modules() const { return entries_; }
     [[nodiscard]] wb::infra::ServiceHub& services() { return hub_; }
-    [[nodiscard]] wb::services::II18nService& i18n() { return hub_.i18n(); }
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() { return hub_.i18n(); }
+    /// Composition registries (views / mounts / routes / navigator).
+    [[nodiscard]] wb::module_api::ModuleContext& context() { return ctx_; }
 
     /// Get a module's navigation title (current language, from the common module's nav_ key).
     [[nodiscard]] std::string nav_title(const std::string& navKey);
 
-    /// Create a *fresh* ViewModel instance of `moduleId` (cross-module
-    /// navigation). Each call builds a new instance via the module factory,
-    /// so pushed pages never share state with the main-tab module VM.
-    /// Returns nullptr if the module id is unknown.
+    /// Create a *fresh* ViewModel instance of `moduleId`, independent of the
+    /// cached primary (main-tab) VM. Returns nullptr if the id is unknown.
     [[nodiscard]] std::shared_ptr<aria::binding::ViewModel>
     create_module_vm(const std::string& moduleId);
 
-    /// Cross-module navigator (owns the module→page registry; modules
-    /// registered their targets via IModule::register_navigation during
-    /// load_modules).
-    [[nodiscard]] wb::module_api::NavigatorHost& navigator() { return *navigator_; }
-
-    /// Cross-module mount registry (owns the slot→provider map; modules
-    /// provided slots via IModule::register_mounts during load_modules).
-    [[nodiscard]] wb::module_api::MountRegistry& mounts() { return *mounts_; }
-
 private:
-    wb::infra::ServiceHub                     hub_;
-    wb::module_api::ModuleRegistry            registry_;
-    wb::module_api::ModuleContext             ctx_;
-    std::shared_ptr<wb::module_api::NavigatorHost> navigator_;
-    std::shared_ptr<wb::module_api::MountRegistry> mounts_;
-    std::vector<ModuleEntry>                  entries_;
-    aria::app::ViewModelProvider<wb::module_api::ModuleContext> pages_;
-    aria::SubscriptionBag page_registrations_;
-    aria::app::ModuleLifecycle lifecycle_;
+    wb::infra::ServiceHub                          hub_;
+    wb::module_api::ModuleContext                  ctx_;
+    aria::app::ModuleRegistry<wb::module_api::IModule> modules_;
+    // Registration handles per startup step, released in reverse order.
+    aria::SubscriptionBag                          module_handles_;
+    aria::SubscriptionBag                          page_factories_;
+    aria::SubscriptionBag                          contributions_;
+    std::vector<ModuleEntry>                       entries_;
+    aria::app::ModuleLifecycle                     lifecycle_;
 };
 
 }  // namespace wb::core

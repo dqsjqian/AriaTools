@@ -4,16 +4,19 @@
 // JSON/file business is delegated to ToolsService; the View only binds to the VM.
 //
 #include "aria/aria.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 #include "models/ToolsModel.h"
 
 #include <memory>
 
 namespace wb::tools {
 
-class ToolsVm final : public wb::core::BaseVm {
+class ToolsVm final : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
-    explicit ToolsVm(wb::i18n::Context context, std::shared_ptr<ToolsModel> model);
+    explicit ToolsVm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<ToolsModel> model);
 
     // Base64
     aria::Property<std::string> base64Input;
@@ -66,6 +69,8 @@ private:
     std::shared_ptr<ToolsModel> model_;
     void apply_json_result_(const ToolResult& result);
     void apply_file_result_(const ToolResult& result, std::string_view successKey);
+
+    aria::i18n::TextBindings texts_{locale_, "tools"};  // last
 };
 
 }  // namespace wb::tools

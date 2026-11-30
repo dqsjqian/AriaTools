@@ -52,7 +52,7 @@ requests in the manifest so that the next ordinary build retains them. Overrides
 must still pass the selected profile's compatibility checks and APK build.
 
 Updates require installed SDK packages, a suitable JDK, and the native archives
-produced by `bash Workbench/scripts/gen-android.sh`. Set `ANDROID_SDK_ROOT` and
+produced by `python scripts/build.py --platform android`. Set `ANDROID_SDK_ROOT` and
 `JAVA_HOME` to select installations. No global SDK, JDK, or user configuration is
 installed or changed by the resolver. An update builds Debug and Release APKs in
 a temporary Gradle project with a fresh Gradle user cache, writes native Gradle dependency locks and SHA256
@@ -83,7 +83,7 @@ compile SDK to satisfy a dependency does not change the target SDK automatically
 
 When changing NDK/CMake through explicit version requests, select those same
 requests while building the native stage (for example,
-`ARIA_DEP_ANDROID_NDK_VERSION=... bash Workbench/scripts/gen-android.sh`). The
+`ARIA_DEP_ANDROID_NDK_VERSION=... python scripts/build.py --platform android`). The
 resolver verifies the NDK used by the native cache before compiling the JNI
 bridge. Stage one also exports the selected Aria source path and JSON include
 root, so a local CMake source override cannot mix one version's headers with

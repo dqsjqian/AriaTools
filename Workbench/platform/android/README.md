@@ -26,21 +26,27 @@ platform/android/
 ```
 
 ## 生成方式
-在仓库根目录运行 `Workbench/scripts/gen-android.sh`，驱动 NDK + Gradle：
+在仓库根目录运行统一入口 `scripts/build.py`，驱动 NDK + Gradle：
 ```
-bash Workbench/scripts/gen-android.sh           # 阶段1：NDK 交叉编译 core 静态库 → build/platforms/android/
-bash Workbench/scripts/gen-android.sh --apk     # 阶段1 + 阶段2：Gradle assembleDebug 出 APK
-bash Workbench/scripts/gen-android.sh clean     # 清构建产物
+python scripts/build.py --platform android         # 阶段1：NDK 交叉编译 core 静态库 → build/platforms/android/
+python scripts/build.py --platform android --apk   # 阶段1 + 阶段2：Gradle assembleDebug 出 APK
+python scripts/build.py clean --platform android   # 清原生与 Gradle 构建产物
+python scripts/build.py env --platform android     # 查看将使用的 SDK / NDK / CMake
 ```
 
-阶段 1 等价于：
+阶段 1 用 profile 指定的 SDK CMake 与 Ninja 配置并编译，等价于（`--dry-run` 可打印实际命令）：
 ```
-cmake -S Workbench -B build/platforms/android -G Ninja \
+"$ANDROID_SDK_ROOT/cmake/3.22.1/bin/cmake" -S Workbench -B build/platforms/android -G Ninja \
       -DWORKBENCH_TARGET_ANDROID=ON -DWORKBENCH_TARGET_QT=OFF \
       -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
-      -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake"
+      -DCMAKE_TOOLCHAIN_FILE="$ANDROID_SDK_ROOT/ndk/30.0.16248370/build/cmake/android.toolchain.cmake"
 ```
-产出 `build/platforms/android/lib/libwb_*.a` + `build/platforms/android/i18n/`；Aria 静态库由 `aria-sdk.txt` 指向的共享 SDK 提供。
+随后把 `libwb_*.a` 收集到 `build/platforms/android/lib/` 并校验 `include/nlohmann/json.hpp` 已暂存；
+i18n 资源在 `build/platforms/android/i18n/`，Aria 静态库由 `aria-sdk.txt` 指向的共享 SDK 提供。
+`--apk` 在同一 SDK 读租约下运行 `scripts/ci/android_dependencies.py resolve` 与
+`gradlew assembleDebug -PwbNativeRoot=<仓库根>`；JNI 工程会拒绝租约之外的直接打包。
+NDK 取 `--ndk` / `ANDROID_NDK_ROOT`，未设置时取 profile 版本；SDK 取 `--android-sdk` /
+`ANDROID_SDK_ROOT` / `ANDROID_HOME`，再回退到各系统的默认安装目录。
 
 ## 架构（JNI side-channel，同 Aria demo5）
 ```

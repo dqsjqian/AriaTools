@@ -1,6 +1,5 @@
 #include "infra/ServiceHub.h"
 #include "infra/ServiceFactories.h"
-#include "infra/i18n/I18n.h"
 
 #include <filesystem>
 #include <functional>
@@ -21,6 +20,15 @@ public:
 
 }  // namespace
 
+std::shared_ptr<aria::i18n::LocaleContext> make_locale(std::string root, std::string language) {
+    auto catalog = std::make_shared<aria::i18n::XmlCatalog>(std::move(root), "zh-CN");
+    return std::make_shared<aria::i18n::LocaleContext>(std::move(catalog), aria::i18n::LocaleOptions{
+        .language = std::move(language),
+        .default_language = "zh-CN",
+        .common_domain = "common",
+        .fallback_order = aria::i18n::FallbackOrder::DomainFirst});
+}
+
 aria::async::IExecutor& ServiceHub::ui_exec() {
     return ui_exec_ ? *ui_exec_ : inline_exec_;
 }
@@ -37,9 +45,8 @@ ServiceHub::ServiceHub(std::string i18nBaseDir, std::string initialLang) {
     const std::string caBundle =
         (std::filesystem::path(i18nBaseDir).parent_path() / "ca" / "cacert.pem").string();
 
-    // i18n (text resource directory aggregates per-module subdirectories).
-    std::shared_ptr<II18nService> i18n{
-        make_xml_i18n_service(std::move(i18nBaseDir), std::move(initialLang))};
+    // Locale (text resource directory aggregates per-module subdirectories).
+    auto locale = make_locale(std::move(i18nBaseDir), std::move(initialLang));
 
     // Settings service (create first; dataDir is used by storage).
     std::shared_ptr<ISettingsService> settings{make_in_memory_settings_service()};
@@ -66,7 +73,7 @@ ServiceHub::ServiceHub(std::string i18nBaseDir, std::string initialLang) {
 #endif
 
     // Register into the DI Container (singleton instances).
-    container_.register_instance<II18nService>(i18n);
+    container_.register_instance<aria::i18n::LocaleContext>(locale);
     container_.register_instance<ISettingsService>(settings);
     container_.register_instance<IStorageService>(storage);
     container_.register_instance<ISecretStore>(secret);

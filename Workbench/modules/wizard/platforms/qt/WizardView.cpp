@@ -1,6 +1,5 @@
 #include "WizardView.h"
 #include "support/UiHelpers.h"
-#include "infra/i18n/I18n.h"
 #include "viewmodels/WizardVm.h"
 #include "viewmodels/WizardVmHostVm.h"
 
@@ -22,14 +21,13 @@ using namespace wb::ui;
 namespace {
 
 QString wiz_str(aria::i18n::LocaleContext& locale, const char* key) {
-    return QString::fromStdString(wb::i18n::str_in(locale, "wizard", key));
+    return QString::fromStdString(locale.tr("wizard", key));
 }
 QString build_step3_summary(aria::i18n::LocaleContext& locale, const WizardDraft& draft) {
     return wiz_str(locale, "summary")
         .arg(QString::fromStdString(draft.username.get()))
         .arg(QString::fromStdString(draft.email.get()))
-        .arg(QString::fromStdString(wb::i18n::str_in(locale,
-            "wizard",
+        .arg(QString::fromStdString(locale.tr("wizard",
             draft.theme.get() == "Dark"      ? "theme_dark"
             : draft.theme.get() == "Solarized" ? "theme_solarized"
                                                 : "theme_light")));

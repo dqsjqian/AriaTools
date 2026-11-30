@@ -1,6 +1,5 @@
 #include "ChatView.h"
 #include "support/IosUi.h"
-#include "infra/i18n/I18n.h"
 #include "viewmodels/ChatVm.h"
 
 #include "aria/binding/binding_engine.hpp"
@@ -29,9 +28,9 @@ PublisherView::PublisherView(ChatVm& vm, aria::binding::BindingEngine& be)
     [(UIStackView*)view_ addArrangedSubview:sendBtn];
 
     // Field labels + button (i18n).
-    userLbl.text  = [NSString stringWithUTF8String:wb::i18n::str_in(vm.i18n(), "chat","user").c_str()];
-    draftLbl.text = [NSString stringWithUTF8String:wb::i18n::str_in(vm.i18n(), "chat","draft").c_str()];
-    [sendBtn setTitle:[NSString stringWithUTF8String:wb::i18n::str_in(vm.i18n(), "chat","send").c_str()]
+    userLbl.text  = [NSString stringWithUTF8String:vm.i18n().tr("chat","user").c_str()];
+    draftLbl.text = [NSString stringWithUTF8String:vm.i18n().tr("chat","draft").c_str()];
+    [sendBtn setTitle:[NSString stringWithUTF8String:vm.i18n().tr("chat","send").c_str()]
              forState:UIControlStateNormal];
 
     be.bind_text  (pub.user,  wb::ios::ui::view_for(userField));

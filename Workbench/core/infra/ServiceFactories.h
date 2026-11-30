@@ -5,7 +5,6 @@
 // register_instance them into the DI Container. To swap stubs for real
 // implementations in the production phase, change only here + ServiceHub.
 //
-#include "infra/i18n/II18nService.h"
 #include "infra/storage/IStorageService.h"
 #include "infra/secret/ISecretStore.h"
 #include "infra/crypto/ICryptoService.h"
@@ -29,6 +28,5 @@ IHttpClient*      make_curl_http_client(std::string caBundlePath);
 #if WB_HAVE_APPLE_CRYPTO
 ICryptoService*   make_apple_crypto_service();
 #endif
-II18nService*     make_xml_i18n_service(std::string baseDir, std::string initialLang);
 
 }  // namespace wb::services

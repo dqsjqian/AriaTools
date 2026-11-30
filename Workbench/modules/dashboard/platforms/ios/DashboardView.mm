@@ -219,7 +219,7 @@ DashboardView::DashboardView(DashboardVm& vm, aria::binding::BindingEngine& be)
     render_mount(mountedVm.get());
 
     // ── Navigation rendering (modal / window) — independent of mount ──
-    auto& navCurrent = vm.navigator().current();
+    auto& navCurrent = vm.navigator().current;
     auto render_nav = [this, &vm, &be](const std::shared_ptr<aria::binding::ViewModel>& current) {
         // If the nav changed underneath a presented modal (e.g. the user hit
         // the home Back button), tear the modal down first. Code-driven

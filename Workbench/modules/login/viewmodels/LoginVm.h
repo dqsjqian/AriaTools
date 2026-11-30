@@ -12,7 +12,7 @@
 
 #include "aria/aria.hpp"
 #include "aria/command.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/i18n/i18n.hpp"
 #include "aria/async/async_command.hpp"
 #include "aria/async/executor.hpp"
 #include "aria/async/task.hpp"
@@ -30,12 +30,15 @@ struct LoginResult {
     }
 };
 
-class LoginVm : public wb::core::BaseVm {
+class LoginVm : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
     // UI text (i18n, auto-refresh on language change).
     aria::Property<std::string> title;
     aria::Property<std::string> desc;
-    LoginVm(wb::i18n::Context context, aria::async::IExecutor& ui, aria::async::IExecutor& worker);
+    LoginVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::async::IExecutor& ui, aria::async::IExecutor& worker);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
 
     aria::Property<std::string> username{"alice"};
     aria::Property<std::string> password{""};
@@ -51,6 +54,7 @@ public:
 
 private:
     aria::binding::ViewModelScope scope_;
+    aria::i18n::TextBindings texts_{locale_, "login"};  // last
 };
 
 }  // namespace wb::login

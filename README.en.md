@@ -9,8 +9,8 @@
 One C++23 core, four platform view shells: Qt / iOS / Android / Web
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![Release](https://img.shields.io/badge/AriaTools-v1.1.0-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
-[![Framework](https://img.shields.io/badge/Aria-v3.3.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
+[![Release](https://img.shields.io/badge/AriaTools-v1.2.0-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Framework](https://img.shields.io/badge/Aria-v3.4.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Qt6%20%7C%20iOS%20%7C%20Android%20%7C%20Web-lightgrey.svg)](#)
 
@@ -40,11 +40,11 @@ Dependencies retain their own licenses; see [third-party notices and distributio
 - 🧩 **Plugin module architecture** — `IModule` contract + `make_<mod>_module()` factory + explicit `ModulesManifest` registration; modules depend only on core infrastructure (`ModuleContext`), never on each other
 - 📦 **One module, one library** — single-line `wb_add_module()`; SOURCES (cross-platform logic) + QT_SOURCES / IOS_SOURCES / Android pages (platform views) compiled per-platform
 - 🎛 **Strongly-typed MVVM** — View → ViewModel → Model → Service → infrastructure, DI via `ServiceHub`/Container; no Service Locator, no global singletons
-- 🌍 **Internationalization** — XML i18n with runtime language switching; VM text properties auto-refresh (`BaseVm::text()`)
+- 🌍 **Internationalization** — `aria::i18n` used directly: `ServiceHub` owns an explicit `LocaleContext` (XML catalog, `zh-CN` default, shared `common` domain); VMs compose `aria::i18n::TextBindings` with an explicit module domain and refresh on language switches
 - 🔌 **Platform service injection** — UI-thread executor / worker pool / delayed scheduler injected by each platform shell into `ServiceHub`; modules get them via `ModuleContext` — business code stays platform-free
 - 🖥 **Four platform shells** — Qt6 (desktop), iOS (UIKit), Android (Compose side-channel + native View/JniAdapter paths), Web (HTTP/REST/SSE thin client)
-- 🧭 **Route presentation** — `NavigatorHost::Push<I>(payload, NavOptions)` picks HOW a target appears in one call: `Push` (stack-embedded) / `Modal` (dialog) / `Window` (standalone top-level window). Each shell maps it to the native presentation (Qt QStackedWidget / QDialog / top-level window; iOS child VC / present VC; Android embedded / Compose Dialog); closing a modal or window pops the stack entry
-- 🧩 **Extension points (MountRegistry)** — `IModule::register_mounts` lets one module mount its UI into a slot another module declares (VS Code `contributes.views` / Eclipse extension-point pattern): `Provide(slotId, moduleId, factory)` / `Resolve(slotId)`; host and provider are fully decoupled (host only knows the slot id, provider never knows the host); `SetEnabled` hot-toggles, empty slots render a placeholder (graceful degradation); the mounted VM is the provider's PRIMARY instance — shares state with the module's own tab, so interaction is identical across all three platforms
+- 🧭 **Route presentation** — `ctx.navigate<I>(payload, NavOptions)` resolves the target through `aria::app::TypedRouteRegistry`, pushes it onto `aria::binding::Navigator` and picks HOW it appears in one call: `Push` (stack-embedded) / `Modal` (dialog) / `Window` (standalone top-level window). Each shell maps it to the native presentation (Qt QStackedWidget / QDialog / top-level window; iOS child VC / present VC; Android embedded / Compose Dialog); closing a modal or window pops the stack entry
+- 🧩 **Extension points (`aria::app::MountRegistry`)** — `IModule::contribute` lets one module mount its UI into a slot another module declares (VS Code `contributes.views` / Eclipse extension-point pattern): `provide(slotId, providerId, factory)` / `resolve(slotId)`; host and provider are fully decoupled (host only knows the slot id, provider never knows the host); `set_enabled` hot-toggles, empty slots render a placeholder (graceful degradation); the mounted VM is the provider's PRIMARY instance — shares state with the module's own tab, so interaction is identical across all three platforms
 - 🧪 **Framework Lab** — a real cross-platform module combining `ObservableList`, `FilteredList`, `Selection`, `Property` → `Computed` derivations, and `GraphInspector` snapshots in one shared C++ ViewModel.
 
 ## 🏗 Architecture
@@ -54,8 +54,8 @@ AriaTools/
 ├── Workbench/
 │   ├── core/                     # ★ pure C++, zero platform-UI dependency
 │   │   ├── utils/                #   wb_utils
-│   │   ├── infra/                #   wb_infra (i18n/storage/settings/…) + DI + EventBus
-│   │   ├── module_api/           #   wb_module_api (IModule/ModuleContext/BaseVm)
+│   │   ├── infra/                #   wb_infra (locale/storage/settings/…) + DI + EventBus
+│   │   ├── module_api/           #   wb_module_api (IModule/ModuleContext/NavigationEntryVm)
 │   │   └── app/                  #   wb_core_app (AppCore + ModulesManifest)
 │   ├── modules/<mod>/            # ★ business modules, one static lib each
 │   │   ├── viewmodels/           #   VM: all business logic (Property/Computed/Command)
@@ -110,27 +110,29 @@ Every platform separates page implementation from platform registration:
 
 The business `module/<Mod>Module.cpp`, UI implementation, and platform Entry are three distinct layers. View/Page files must not register themselves with a Factory.
 
-### Cross-module extension points (MountRegistry)
+### Cross-module extension points (aria::app::MountRegistry)
 
 Besides *navigating* (pushing another module's page onto the stack), a module can *mount* its UI into a slot another module declares — the C++ take on VS Code `contributes.views` / Eclipse extension points, fully decoupled both ways:
 
 ```cpp
-// provider (cart module, inside register_mounts)
-mounts.Provide(wb::module_api::slots::kDashboardContent, id(),
-               [](ModuleContext& ctx) {
-                   return ctx.primary_vm("cart");  // shares state with the cart tab
-               });
+// provider (cart module, inside IModule::contribute; AppCore owns the handle)
+handles += ctx.mounts().provide(DashboardSlots::kContent, id(),
+    [](ModuleContext& context) {
+        return context.views().get("cart");  // shares state with the cart tab
+    });
 
 // host (dashboard module)
-if (auto m = ctx.mounts().Resolve(slots::kDashboardContent)) {
-    // render m->moduleId's UI via the View factory, data from m->vm
+if (auto m = ctx.mounts().resolve(DashboardSlots::kContent)) {
+    // render m->provider_id's UI via the View factory, data from m->vm
 } else {
     render_placeholder();  // empty slot -> placeholder (graceful degradation)
 }
 ```
 
 - **Zero coupling**: the host only knows the slot id, the provider never knows who consumes it; deleting the provider module just empties the slot — no crash
-- **Hot toggle**: `SetEnabled(slotId, bool)` keeps the provider factory and only flips the switch — dashboard's "toggle extension" button demonstrates it
+- **Hot toggle**: `set_enabled(slotId, bool)` keeps the provider factory and only flips the switch — dashboard's "toggle extension" button demonstrates it
+- **Parameterized mounts**: `resolve<IMountCartArgs>(slot, CartArgs{...})` passes a typed struct, `resolve<IMountArgs>(slot, json)` passes JSON; a VM that lacks the interface or rejects the payload is not mounted
+- **Registrations are handles**: providing the same slot twice throws `std::invalid_argument` and rolls the whole startup back; releasing the handle revokes the contribution
 - **Shared instance**: the mounted VM is the provider's PRIMARY instance, so the mounted UI and the module's tab show/edit the same data; Android side-channel command routing works with zero changes
 - **Orthogonal to navigation**: navigation pushes a fresh page instance (returnable); mounting is a resident shared panel. The dashboard demonstrates both at once (mounted cart + modal/window navigation)
 
@@ -153,19 +155,47 @@ AriaTools runs on the Aria framework plus native view shells per platform; one C
 
 ## Portable Python entry
 
-`python scripts/build.py --platform qt` reuses the locked dependency fetcher and
-builds the Qt app; `--platform web|ios|android` selects the implemented native
-shell/core. Use `--dry-run` for a read-only command plan, `--offline` for cached
-dependencies. For desktop builds, `--test` enables and runs the application's
-CTest suite, including localization, module composition, and the Qt offscreen
-probe, then separately configures, builds and runs the six module CTest projects:
-calendar, cart, dashboard, frameworklab, notes and tools. Mobile execution still
-requires a simulator or device runner. Build
-directories isolate platform, toolchain, configuration, architecture and iOS SDK. Android requires `--ndk`;
-iOS requires macOS/Xcode. This entry does not package APKs or deploy/sign device
-apps: retain the existing platform scripts for those actions. Windows MSVC with
-external TLS dependencies still requires a developer environment and Perl/NASM;
-MSYS2 UCRT64 requires make, perl and git.
+Every platform uses the single entry `scripts/build.py` (the former
+`Workbench/scripts/` platform scripts were merged into it):
+
+| Command | Purpose |
+|---|---|
+| `build` (default) | configure and build; `--test` runs the host regressions |
+| `run` | build, then start: Qt (`open` on the macOS .app), the Web server, or an iOS device (signed, installed and launched with devicectl) |
+| `probe` | build, then run the `--probe` self-check: Qt (offscreen) instantiates every module and View, Web verifies the HTTP protocol |
+| `open` | generate the iOS Xcode project and open it |
+| `clean` | delete the planned build tree (Android: also the Gradle outputs); only build trees are deleted |
+| `env` | report the toolchain a build would use (MSVC / Xcode / Android SDK, NDK and CMake / ForgeDeps workspace); non-zero when missing |
+| `deps` | configure only, preparing the shared dependency SDKs |
+
+`--platform qt|web|ios|android` selects the implemented native shell/core. Use
+`--dry-run` for a read-only command plan, `--offline` for cached dependencies.
+For desktop builds, `--test` enables and runs the application's CTest suite,
+including localization, module composition, and the Qt offscreen probe, then
+separately configures, builds and runs the six module CTest projects: calendar,
+cart, dashboard, frameworklab, notes and tools. Mobile execution still requires a
+simulator or device runner. Build directories isolate platform, toolchain,
+configuration, architecture and iOS SDK; switching configuration never wipes
+another directory.
+
+- **Android**: the build directory is `build/platforms/android`, the Gradle
+  project's native input. Without `--ndk`/`ANDROID_NDK_ROOT` the NDK comes from
+  the `android-dependencies.json` profile inside `ANDROID_SDK_ROOT` (or
+  `--android-sdk`), together with the profile's SDK CMake/Ninja. After the build,
+  `libwb_*.a` is collected into `lib/` and the JSON headers are checked; `--apk`
+  then runs `android_dependencies.py resolve` and `gradlew assembleDebug` under
+  the same SDK lease.
+- **iOS**: Xcode generator; when `xcode-select` points at the Command Line Tools
+  only, an installed Xcode is used through `DEVELOPER_DIR` for that build.
+  `--ios-sdk iphoneos` with `--ios-team` (or `WB_IOS_DEV_TEAM`) enables automatic
+  signing; `run` uses `--ios-device` (or `WB_IOS_DEVICE`) or the first connected device.
+- **Windows**: the default Visual Studio generator finds MSVC itself. With
+  `--generator Ninja` outside a developer shell, vswhere and the registry locate
+  Visual Studio, the newest MSVC toolset and the Windows SDK for PATH/INCLUDE/LIB;
+  PATH variants differing only in case are merged and MSYS2 INCLUDE/LIB values are
+  dropped. Without `--qt-prefix`/`QT_DIR` the standard Qt installer folders are
+  searched for `msvc2022_64`/`msvc2019_64`. External TLS dependencies still need
+  Perl/NASM; MSYS2 UCRT64 requires make, perl and git.
 
 On macOS, `--arch x86_64` / `--arch arm64` selects the actual architecture of
 both the app and module tests. Visual Studio accepts `--generator-platform x64`
@@ -186,7 +216,7 @@ python scripts/build.py --test
 
 Builds use the recorded `dependencies.json` selection without selecting new releases. `FORGEDEPS_HOME` overrides the registered workspace. Sources live in `sources/`; Aria and third-party SDKs live in `build/<name>/<target>/`. Applications link those prefixes directly. Each target keeps one current artifact; changes to versions, compilers, ABI, source contents or recipes rebuild it transactionally and preserve the previous artifact on failure.
 
-This project uses Aria 3.3.0's `aria::i18n` and `aria::app`, configured by ForgeRecipes 0.1.9. Build tooling is pinned in `requirements-build.txt`; the Aria source version and revision are pinned in `dependencies.json`.
+This project uses Aria 3.4.0's `aria::i18n` and `aria::app`, configured by ForgeRecipes 0.1.10. Build tooling is pinned in `requirements-build.txt`; the Aria source version and revision are pinned in `dependencies.json`.
 
 `--aria-root /path/to/Aria` (CMake `ARIA_DIR`, or Tutorial `ARIA_ROOT`) selects editable sources which are still content-hashed and built into the shared SDK. Qt, NDK and Apple SDKs are installed separately; actual toolchain and Qt contents participate in artifact identity. Use `scripts/ci/update_dependencies.py` to change versions, then review and commit the lock.
 
@@ -195,58 +225,51 @@ The Python entry holds reader leases through configure, build, tests and deploym
 `fetch_aria.py` is optional shared-source preparation. Local mirror development checkouts require `--source <repo> --destination <path>`. Application builds prepare their SDK automatically.
 
 
-### Qt desktop (macOS / Linux)
+### Qt desktop (macOS / Linux / Windows)
 
 ```bash
-bash Workbench/scripts/gen-mac.sh            # configure + build (Release)
-bash Workbench/scripts/gen-mac.sh run        # build and launch
+python scripts/build.py --platform qt                 # configure + build (Release; Homebrew Qt on macOS)
+python scripts/build.py run --platform qt             # build and launch
+python scripts/build.py probe --platform qt           # build + verify every module and Qt View
+python scripts/build.py --platform qt --test          # build + application and six module tests
+python scripts/build.py --platform qt --config Debug  # Debug (separate build directory)
 ```
 
-### Qt desktop (Windows, MSVC + Qt6)
-
-```powershell
-pwsh Workbench/scripts/gen-win.ps1           # configure + build (Release)
-pwsh Workbench/scripts/gen-win.ps1 run       # build and launch
-pwsh Workbench/scripts/gen-win.ps1 probe     # build + verify every module and Qt View
-pwsh Workbench/scripts/gen-win.ps1 tests     # build + run module tests
-```
-
-Toolchain auto-detection: vswhere probes the Visual Studio install (2022/2026), Windows Kits path is read from the registry, and Qt6 is auto-detected from `QT_DIR` or standard Qt installation folders. Optional env vars: `$env:QT_DIR` to pin the Qt prefix, `$env:ARIA_VS_GENERATOR` to override the CMake generator.
+Windows defaults to MSVC with the Visual Studio generator; Qt comes from
+`--qt-prefix`, `QT_DIR` or the standard Qt installer folders. `--generator Ninja`
+prepares the MSVC environment automatically, `--generator "Visual Studio 18 2026"
+--generator-platform x64` selects Visual Studio explicitly, and MSYS2 uses
+`--toolchain mingw`.
 
 ### iOS (needs Xcode)
 
 ```bash
-bash Workbench/scripts/gen-ios.sh            # generate Xcode project
-bash Workbench/scripts/gen-ios.sh build      # generate + build simulator (no signing)
-WB_IOS_DEV_TEAM=YOUR_TEAM_ID bash Workbench/scripts/gen-ios.sh device # build and install on a device
+python scripts/build.py open --platform ios           # generate and open the Xcode project
+python scripts/build.py --platform ios                # simulator build (no signing)
+python scripts/build.py run --platform ios --ios-sdk iphoneos --ios-team YOUR_TEAM_ID  # sign, install and launch on a device
 ```
 
 ### Android (locked toolchain profile)
 
 Install the SDK/NDK/CMake and JDK selected by the
 [Android dependency profile](docs/android-dependencies.md). The current profile
-uses NDK r30, compile SDK 37 and JDK 17. The script reads exact toolchain versions
+uses NDK r30, compile SDK 37 and JDK 17. The entry reads exact toolchain versions
 from `android-dependencies.json`; the native core and APK must use the same selection.
 
 ```bash
-bash Workbench/scripts/gen-android.sh        # core static libs only
-bash Workbench/scripts/gen-android.sh --apk  # core + Gradle APK
+python scripts/build.py --platform android            # core static libs only -> build/platforms/android/
+python scripts/build.py --platform android --apk      # core + Gradle APK
+python scripts/build.py clean --platform android      # remove native and Gradle outputs
 ```
 
 ### Web
 
+The Web shell has no Qt dependency; the commands are the same on every desktop OS:
+
 ```bash
-bash Workbench/scripts/gen-web.sh build  # build the C++ HTTP shell
-bash Workbench/scripts/gen-web.sh run    # serve http://127.0.0.1:19090
-bash Workbench/scripts/gen-web.sh probe  # verify /aria/health + /aria/views
-```
-
-On Windows use the PowerShell twin (the Web shell has no Qt dependency):
-
-```powershell
-pwsh Workbench/scripts/gen-web.ps1 build
-pwsh Workbench/scripts/gen-web.ps1 run
-pwsh Workbench/scripts/gen-web.ps1 probe
+python scripts/build.py --platform web                # build the C++ HTTP shell
+python scripts/build.py run --platform web            # serve http://127.0.0.1:19090
+python scripts/build.py probe --platform web          # verify /aria/health + /aria/views
 ```
 
 The Web shell reuses the C++ `TipCalcVm`: browser input hops from an HTTP worker to the graph thread before writing `Property`; derived results return from `Computed` through `BindingEngine` and REST/SSE.

@@ -5,7 +5,7 @@
 // The CMake configure step scans modules/ for subdirectories and generates
 // GeneratedModuleList.h with one WB_MODULE_ENTRY(mod, Mod) per discovered
 // module. This file expands each entry into a forward-declaration of
-// make_<mod>_module() + a registry.add() call.
+// make_<mod>_module() + one entry in the returned list.
 //
 // To add a module: create modules/<name>/CMakeLists.txt using wb_add_module.
 // To remove a module: delete its directory. No changes to this file or any
@@ -21,12 +21,14 @@
 
 namespace wb::app {
 
-void populate_modules(wb::module_api::ModuleRegistry& registry) {
-// ── Phase 2: register each module ───────────────────────────────────────
+std::vector<std::shared_ptr<wb::module_api::IModule>> manifest_modules() {
+    std::vector<std::shared_ptr<wb::module_api::IModule>> modules;
+// ── Phase 2: list each module ───────────────────────────────────────────
 #define WB_MODULE_ENTRY(mod, Mod) \
-    registry.add(wb::mod::make_##mod##_module());
+    modules.push_back(wb::mod::make_##mod##_module());
 #include "app/GeneratedModuleList.h"
 #undef WB_MODULE_ENTRY
+    return modules;
 }
 
 }  // namespace wb::app

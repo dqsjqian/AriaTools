@@ -6,8 +6,8 @@
 
 namespace wb::cart {
 
-CartVm::CartVm(wb::i18n::Context context, aria::runtime::EventBus& bus)
-    : BaseVm(std::move(context)), bus_(bus),
+CartVm::CartVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::runtime::EventBus& bus)
+    : locale_(std::move(locale)), bus_(bus),
       subtotal([this] {
           (void)itemsRevision_.get();
           return compute_subtotal_();
@@ -59,16 +59,16 @@ CartVm::CartVm(wb::i18n::Context context, aria::runtime::EventBus& bus)
               return !items.empty();
           })
 {
-    text(title,         "title");
-    text(desc,          "desc");
-    text(nameLabel,     "name_label");
-    text(priceLabel,    "price_label");
-    text(addLabel,      "add");
-    text(countLabel,    "count");
-    text(subtotalLabel, "subtotal");
-    text(taxLabel,      "tax");
-    text(totalLabel,    "total");
-    text(checkoutLabel, "checkout");
+    texts_.text(title,         "title");
+    texts_.text(desc,          "desc");
+    texts_.text(nameLabel,     "name_label");
+    texts_.text(priceLabel,    "price_label");
+    texts_.text(addLabel,      "add");
+    texts_.text(countLabel,    "count");
+    texts_.text(subtotalLabel, "subtotal");
+    texts_.text(taxLabel,      "tax");
+    texts_.text(totalLabel,    "total");
+    texts_.text(checkoutLabel, "checkout");
 
     // ObservableList is not a reactive graph node. Bridge every structural
     // or bubbled item change into Computed with a monotonic Property revision.

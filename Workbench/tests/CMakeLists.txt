@@ -9,7 +9,7 @@ foreach(module calendar cart dashboard frameworklab notes tools)
     add_test(NAME tools.${module} COMMAND wb_${module}_tests)
 endforeach()
 add_executable(wb_i18n_tests i18n/main.cpp)
-target_link_libraries(wb_i18n_tests PRIVATE wb_module_api)
+target_link_libraries(wb_i18n_tests PRIVATE wb_infra)
 add_test(NAME tools.i18n COMMAND wb_i18n_tests "${CMAKE_CURRENT_BINARY_DIR}/i18n-fixtures")
 
 add_executable(wb_application_tests application/main.cpp)

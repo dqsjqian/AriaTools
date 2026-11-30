@@ -1,6 +1,6 @@
 #include "viewmodels/ThemeVm.h"
 
-#include "infra/i18n/I18n.h"
+#include "aria/reactive/reactive.hpp"
 
 namespace wb::theme {
 
@@ -52,17 +52,20 @@ const char* i18n_key_for(const std::string& id) {
 
 }  // namespace
 
-ThemeVm::ThemeVm(wb::i18n::Context context)
-    : BaseVm(std::move(context)), container_(std::make_shared<aria::runtime::Container>()) {
-    text(title, "title");
-    text(desc, "desc");
-    text(themeLightLabel, "theme_light");
-    text(themeDarkLabel, "theme_dark");
-    text(themeSolarizedLabel, "theme_solarized");
-    text(cardTitleLabel, "card_title");
-    text(cardBodyLabel, "card_body");
-    localize([this] {
-        currentDisplayName.set(display_name(currentId.get()));
+ThemeVm::ThemeVm(std::shared_ptr<aria::i18n::LocaleContext> locale)
+    : locale_(std::move(locale)), container_(std::make_shared<aria::runtime::Container>()) {
+    texts_.text(title, "title");
+    texts_.text(desc, "desc");
+    texts_.text(themeLightLabel, "theme_light");
+    texts_.text(themeDarkLabel, "theme_dark");
+    texts_.text(themeSolarizedLabel, "theme_solarized");
+    texts_.text(cardTitleLabel, "card_title");
+    texts_.text(cardBodyLabel, "card_body");
+    // Untracked: pick() refreshes the name itself when the selection changes.
+    texts_.localize([this] {
+        aria::reactive::untracked([this] {
+            currentDisplayName.set(display_name(currentId.get()));
+        });
     });
 
     container_->register_singleton<ITheme, LightTheme>();
@@ -86,13 +89,13 @@ std::vector<ThemeOption> ThemeVm::available_themes() const {
     std::vector<ThemeOption> out;
     out.reserve(3);
     for (const auto& e : all_themes()) {
-        out.push_back({e.id, wb::i18n::str_in(i18n(), "theme", i18n_key_for(e.id))});
+        out.push_back({e.id, locale_->tr("theme", i18n_key_for(e.id))});
     }
     return out;
 }
 
 std::string ThemeVm::display_name(const std::string& id) const {
-    return wb::i18n::str_in(i18n(), "theme", i18n_key_for(id));
+    return locale_->tr("theme", i18n_key_for(id));
 }
 
 }  // namespace wb::theme

@@ -15,13 +15,11 @@ public:
         create_view_model(wb::module_api::ModuleContext& ctx) override;
 
     /// Registers the cart page as a cross-module navigation target
-    /// (ICartPage). Other modules navigate here via
-    /// `ctx.navigator().Push<ICartPage>(params)`.
-    void register_navigation(wb::module_api::NavigatorHost& nav) override;
-
-    /// Provides cart UI for host extension points (the dashboard's
-    /// "content" slot). Hosts resolve it via `ctx.mounts().Resolve(...)`.
-    void register_mounts(wb::module_api::MountRegistry& mounts) override;
+    /// (ICartPage; other modules call `ctx.navigate<ICartPage>(params)`) and
+    /// provides cart UI for the dashboard's "content" extension point
+    /// (hosts call `ctx.mounts().resolve(...)`).
+    void contribute(wb::module_api::ModuleContext& ctx,
+                    aria::SubscriptionBag& handles) override;
 };
 
 }  // namespace wb::cart

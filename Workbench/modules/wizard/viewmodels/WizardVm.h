@@ -7,7 +7,7 @@
 #include "aria/binding/navigation.hpp"
 #include "aria/binding/view_model.hpp"
 #include "aria/command.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/i18n/i18n.hpp"
 
 #include <memory>
 #include <string>
@@ -20,23 +20,28 @@ struct WizardDraft {
     aria::Property<std::string> theme{"Light"};
 };
 
-class Step1Vm : public wb::core::BaseVm {
+class Step1Vm : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
 public:
     std::shared_ptr<WizardDraft> draft;
-    explicit Step1Vm(wb::i18n::Context context, std::shared_ptr<WizardDraft> d);
+    explicit Step1Vm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<WizardDraft> d);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
 };
 
-class Step2Vm : public wb::core::BaseVm {
+class Step2Vm : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
 public:
     std::shared_ptr<WizardDraft> draft;
     /// Theme picker commands — each sets draft->theme to a fixed value.
     aria::Command<> pickLight    {[this]{ draft->theme.set("Light");     }};
     aria::Command<> pickDark     {[this]{ draft->theme.set("Dark");      }};
     aria::Command<> pickSolarized{[this]{ draft->theme.set("Solarized"); }};
-    explicit Step2Vm(wb::i18n::Context context, std::shared_ptr<WizardDraft> d);
+    explicit Step2Vm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<WizardDraft> d);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
 };
 
-class Step3Vm : public wb::core::BaseVm {
+class Step3Vm : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
 public:
     std::shared_ptr<WizardDraft> draft;
     aria::Property<std::string>  finishedSummary{""};
@@ -44,13 +49,15 @@ public:
     /// the same command surface.
     aria::Command<> finishCmd{[this]{ finish(); }};
 
-    explicit Step3Vm(wb::i18n::Context context, std::shared_ptr<WizardDraft> d);
+    explicit Step3Vm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<WizardDraft> d);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
+    [[nodiscard]] const std::shared_ptr<aria::i18n::LocaleContext>& i18n_context() const { return locale_; }
     void finish();
 };
 
 class WizardVm {
 public:
-    explicit WizardVm(wb::i18n::Context context);
+    explicit WizardVm(std::shared_ptr<aria::i18n::LocaleContext> locale);
     [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *context_; }
 
     std::shared_ptr<WizardDraft>              draft;
@@ -63,7 +70,7 @@ public:
     void toStep(int i);
 
 private:
-    wb::i18n::Context context_;
+    std::shared_ptr<aria::i18n::LocaleContext> context_;
 };
 
 }  // namespace wb::wizard

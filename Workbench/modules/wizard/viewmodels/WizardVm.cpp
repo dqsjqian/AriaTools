@@ -1,7 +1,5 @@
 #include "viewmodels/WizardVm.h"
 
-#include "infra/i18n/I18n.h"
-
 #include <utility>
 
 namespace wb::wizard {
@@ -20,12 +18,12 @@ const char* theme_i18n_key(const std::string& id) {
 
 }  // namespace
 
-Step1Vm::Step1Vm(wb::i18n::Context context, std::shared_ptr<WizardDraft> d)
-    : BaseVm(std::move(context)), draft(std::move(d)) {}
-Step2Vm::Step2Vm(wb::i18n::Context context, std::shared_ptr<WizardDraft> d)
-    : BaseVm(std::move(context)), draft(std::move(d)) {}
-Step3Vm::Step3Vm(wb::i18n::Context context, std::shared_ptr<WizardDraft> d)
-    : BaseVm(std::move(context)), draft(std::move(d)) {}
+Step1Vm::Step1Vm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<WizardDraft> d)
+    : locale_(std::move(locale)), draft(std::move(d)) {}
+Step2Vm::Step2Vm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<WizardDraft> d)
+    : locale_(std::move(locale)), draft(std::move(d)) {}
+Step3Vm::Step3Vm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<WizardDraft> d)
+    : locale_(std::move(locale)), draft(std::move(d)) {}
 
 void Step3Vm::finish() {
     // Compose the finished summary from current draft values, resolving
@@ -34,14 +32,14 @@ void Step3Vm::finish() {
     finishedSummary.set(
         "✓ " + draft->username.get() + " (" +
         draft->email.get() + ", " +
-        wb::i18n::str_in(i18n(), "wizard", theme_i18n_key(draft->theme.get())) + ") " +
-        wb::i18n::str_in(i18n(), "wizard", "registered_suffix"));
+        locale_->tr("wizard", theme_i18n_key(draft->theme.get())) + ") " +
+        locale_->tr("wizard", "registered_suffix"));
 }
 
-WizardVm::WizardVm(wb::i18n::Context context)
+WizardVm::WizardVm(std::shared_ptr<aria::i18n::LocaleContext> locale)
     : draft(std::make_shared<WizardDraft>()),
       nav(std::make_shared<aria::binding::Navigator>()),
-      context_(std::move(context))
+      context_(std::move(locale))
 {
     step1 = std::make_shared<Step1Vm>(context_, draft);
     step2 = std::make_shared<Step2Vm>(context_, draft);

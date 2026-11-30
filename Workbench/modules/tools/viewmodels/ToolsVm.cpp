@@ -1,13 +1,11 @@
 #include "viewmodels/ToolsVm.h"
 
-#include "infra/i18n/I18n.h"
-
 #include <string>
 
 namespace wb::tools {
 
-ToolsVm::ToolsVm(wb::i18n::Context context, std::shared_ptr<ToolsModel> model)
-    : BaseVm(std::move(context)), base64Input(""),
+ToolsVm::ToolsVm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<ToolsModel> model)
+    : locale_(std::move(locale)), base64Input(""),
       base64Output(""),
       base64Encode([this] {
           base64Output.set(model_->encode_base64(base64Input.get()));
@@ -36,40 +34,40 @@ ToolsVm::ToolsVm(wb::i18n::Context context, std::shared_ptr<ToolsModel> model)
       }),
       model_(std::move(model))
 {
-    text(title,            "title");
-    text(base64Group,      "base64_group");
-    text(inputLabel,       "input");
-    text(outputLabel,      "output");
-    text(encodeLabel,      "encode");
-    text(decodeLabel,      "decode");
-    text(randomGroup,      "random_group");
-    text(lengthLabel,      "length");
-    text(generateLabel,    "generate");
-    text(jsonGroup,        "json_group");
-    text(formatLabel,      "format");
-    text(minifyLabel,      "minify");
-    text(fileGroup,        "file_group");
-    text(chooseFileLabel,  "choose_file");
-    text(passphraseLabel,  "passphrase");
-    text(encryptFileLabel, "encrypt_file");
-    text(decryptFileLabel, "decrypt_file");
+    texts_.text(title,            "title");
+    texts_.text(base64Group,      "base64_group");
+    texts_.text(inputLabel,       "input");
+    texts_.text(outputLabel,      "output");
+    texts_.text(encodeLabel,      "encode");
+    texts_.text(decodeLabel,      "decode");
+    texts_.text(randomGroup,      "random_group");
+    texts_.text(lengthLabel,      "length");
+    texts_.text(generateLabel,    "generate");
+    texts_.text(jsonGroup,        "json_group");
+    texts_.text(formatLabel,      "format");
+    texts_.text(minifyLabel,      "minify");
+    texts_.text(fileGroup,        "file_group");
+    texts_.text(chooseFileLabel,  "choose_file");
+    texts_.text(passphraseLabel,  "passphrase");
+    texts_.text(encryptFileLabel, "encrypt_file");
+    texts_.text(decryptFileLabel, "decrypt_file");
 }
 
 void ToolsVm::apply_json_result_(const ToolResult& result) {
     if (result.ok) {
         jsonOutput.set(result.value);
-        jsonStatus.set(wb::i18n::str(i18n(), "json_valid"));
+        jsonStatus.set(locale_->tr("tools", "json_valid"));
     } else {
         jsonOutput.set("");
-        jsonStatus.set(wb::i18n::str(i18n(), "json_error") + ": " + result.error);
+        jsonStatus.set(locale_->tr("tools", "json_error") + ": " + result.error);
     }
 }
 
 void ToolsVm::apply_file_result_(const ToolResult& result, std::string_view successKey) {
     if (result.ok) {
-        fileStatus.set(wb::i18n::str(i18n(), successKey) + ": " + result.value);
+        fileStatus.set(locale_->tr("tools", successKey) + ": " + result.value);
     } else {
-        fileStatus.set(wb::i18n::str(i18n(), "file_error") + ": " + result.error);
+        fileStatus.set(locale_->tr("tools", "file_error") + ": " + result.error);
     }
 }
 

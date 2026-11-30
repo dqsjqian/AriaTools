@@ -3,13 +3,12 @@
 // IModule — Workbench page contribution contract (statically assembled).
 // Aria application modules are generic and do not require this page interface.
 // Each module implements this and exports a make_<mod>_module() factory.
-// The generated application manifest supplies the contributions; AppCore owns
-// their registration handles and framework lifecycle transaction.
+// The generated application manifest supplies the modules; AppCore registers
+// them in aria::app::ModuleRegistry and owns the startup transaction.
 //
 #include "aria/binding/view_model.hpp"
+#include "aria/subscription.hpp"
 #include "module_api/ModuleContext.h"
-#include "module_api/MountRegistry.h"
-#include "module_api/NavigatorHost.h"
 
 #include <memory>
 #include <string>
@@ -33,17 +32,18 @@ public:
     [[nodiscard]] virtual std::shared_ptr<aria::binding::ViewModel>
         create_view_model(ModuleContext& ctx) = 0;
 
-    /// Cross-module navigation capabilities. A module overrides this to
-    /// register its pages as navigation targets (e.g.
-    /// `nav.Register<ICartPage>("cart", [&ctx]{ return create_view_model(ctx); })`).
-    /// Called once by AppCore during load_modules; default is no targets.
-    virtual void register_navigation(NavigatorHost& nav) { (void)nav; }
-
-    /// Cross-module extension points. A module overrides this to provide UI
-    /// for host slots (e.g. `mounts.Provide("dashboard.content", id(),
-    /// [&ctx]{ return create_view_model(ctx); })`). Called once by AppCore
-    /// during load_modules (after register_navigation); default is no slots.
-    virtual void register_mounts(MountRegistry& mounts) { (void)mounts; }
+    /// Cross-module contributions: navigation targets and extension-point
+    /// providers, e.g.
+    ///   handles += ctx.routes().add<ICartPage>(id(), factory);
+    ///   handles += ctx.mounts().provide(DashboardSlots::kContent, id(), factory);
+    /// Add every returned handle to `handles`; AppCore releases them on
+    /// shutdown or when a later startup step fails. Duplicate or invalid
+    /// registrations throw and roll the whole startup back. Called once per
+    /// startup, after all page factories are registered; default: none.
+    virtual void contribute(ModuleContext& ctx, aria::SubscriptionBag& handles) {
+        (void)ctx;
+        (void)handles;
+    }
 };
 
 }  // namespace wb::module_api

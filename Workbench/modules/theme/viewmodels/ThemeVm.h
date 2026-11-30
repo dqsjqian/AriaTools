@@ -13,7 +13,8 @@
 #include "aria/aria.hpp"
 #include "aria/command.hpp"
 #include "aria/runtime/container.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 
 #include <memory>
 #include <string>
@@ -37,9 +38,12 @@ struct ThemeOption {
     std::string displayName;
 };
 
-class ThemeVm final : public wb::core::BaseVm {
+class ThemeVm final : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
-    ThemeVm(wb::i18n::Context context);
+    explicit ThemeVm(std::shared_ptr<aria::i18n::LocaleContext> locale);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
 
     aria::Property<std::string> title;
     aria::Property<std::string> desc;
@@ -74,6 +78,7 @@ public:
 
 private:
     std::shared_ptr<aria::runtime::Container> container_;
+    aria::i18n::TextBindings texts_{locale_, "theme"};  // last
 };
 
 }  // namespace wb::theme

@@ -20,13 +20,14 @@
 
 #include "aria/aria.hpp"
 #include "aria/command.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 
 namespace wb::tipcalc {
 
-class TipCalcVm : public wb::core::BaseVm {
+class TipCalcVm : public aria::binding::ViewModel {
 public:
-    TipCalcVm(wb::i18n::Context context);
+    explicit TipCalcVm(std::shared_ptr<aria::i18n::LocaleContext> locale);
 
     // i18n-driven UI text (View renders these; no literals in Views).
     aria::Property<std::string> title;        ///< "小费计算器"
@@ -51,6 +52,8 @@ public:
 
 private:
     bool canRoundUp_() const;
+
+    aria::i18n::TextBindings texts_;  // last: released before the bound properties
 };
 
 }  // namespace wb::tipcalc

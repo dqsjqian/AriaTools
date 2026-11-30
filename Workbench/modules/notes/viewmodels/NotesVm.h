@@ -4,7 +4,8 @@
 // list/selection/edit/save/delete and other business logic is fully delegated to NotesModel. The View only binds to the VM.
 //
 #include "aria/aria.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 #include "aria/subscription.hpp"
 #include "models/NotesModel.h"
 
@@ -12,9 +13,11 @@
 
 namespace wb::notes {
 
-class NotesVm final : public wb::core::BaseVm {
+class NotesVm final : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
-    explicit NotesVm(wb::i18n::Context context, std::shared_ptr<NotesModel> model);
+    explicit NotesVm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<NotesModel> model);
 
     // List and edit state (forwarded from the Model, for the View to bind).
     aria::ObservableList<Note>& notes;
@@ -54,6 +57,7 @@ private:
     aria::Subscription cart_add_sub_;
     aria::Subscription cart_qty_sub_;
     aria::Subscription cart_order_sub_;
+    aria::i18n::TextBindings texts_{locale_, "notes"};  // last
 };
 
 }  // namespace wb::notes

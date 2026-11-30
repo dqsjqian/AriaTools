@@ -12,7 +12,7 @@
 //
 
 #include "aria/aria.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/i18n/i18n.hpp"
 #include "aria/command.hpp"
 #include "aria/observable_list.hpp"
 #include "aria/binding/view_model.hpp"
@@ -25,27 +25,31 @@
 
 namespace wb::chat {
 
-class ChatPublisherVm : public wb::core::BaseVm {
+class ChatPublisherVm : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
     aria::runtime::EventBus& bus_;
 public:
     aria::Property<std::string> user{"alice"};
     aria::Property<std::string> draft{""};
     aria::Command<>             send;
 
-    explicit ChatPublisherVm(wb::i18n::Context context, aria::runtime::EventBus& bus);
+    explicit ChatPublisherVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::runtime::EventBus& bus);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
 
 };
 
-class ChatSubscriberVm : public wb::core::BaseVm {
+class ChatSubscriberVm : public aria::binding::ViewModel {
     aria::runtime::EventBus& bus_;
 public:
     aria::ObservableList<ChatMessage> messages;
 
-    explicit ChatSubscriberVm(wb::i18n::Context context, aria::runtime::EventBus& bus);
+    explicit ChatSubscriberVm(aria::runtime::EventBus& bus);
 
 };
 
-class ChatVm : public wb::core::BaseVm {
+class ChatVm : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
     // UI text (i18n, auto-refresh on language change).
     aria::Property<std::string> title;
@@ -53,7 +57,11 @@ public:
     std::shared_ptr<ChatPublisherVm>  publisher;
     std::shared_ptr<ChatSubscriberVm> subscriber;
 
-    explicit ChatVm(wb::i18n::Context context, aria::runtime::EventBus& bus);
+    explicit ChatVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::runtime::EventBus& bus);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
+
+private:
+    aria::i18n::TextBindings texts_{locale_, "chat"};  // last
 };
 
 }  // namespace wb::chat

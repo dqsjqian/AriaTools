@@ -11,9 +11,9 @@
 //
 
 #include "aria/aria.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/i18n/i18n.hpp"
+#include "module_api/IMountArgs.h"
 #include "module_api/INavigationTarget.h"
-#include "module_api/MountRegistry.h"
 #include "module_api/capabilities/cart/ICartPage.h"
 #include "aria/command.hpp"
 #include "aria/observable_list.hpp"
@@ -28,11 +28,12 @@
 
 namespace wb::cart {
 
-class CartVm : public wb::core::BaseVm,
+class CartVm : public aria::binding::ViewModel,
                public wb::module_api::ICartPage,
                public wb::module_api::IMountArgs,
                public wb::module_api::IMountCartArgs {
 private:
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
     aria::runtime::EventBus& bus_;
 
 public:
@@ -42,7 +43,8 @@ public:
     static constexpr double kTaxRate = 0.08;
 
     /// Construct with the shared EventBus (for cross-module publishing).
-    explicit CartVm(wb::i18n::Context context, aria::runtime::EventBus& bus);
+    explicit CartVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::runtime::EventBus& bus);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
 
     aria::ObservableList<CartItem> items;
 
@@ -109,7 +111,7 @@ public:
 
     // ── IMountCartArgs (extension points, TYPED channel) ──────────────
     /// The host mounted the cart with a CartArgs struct directly
-    /// (Resolve<IMountCartArgs>(slot, CartArgs{...})) — compile-time checked
+    /// (mounts().resolve<IMountCartArgs>(slot, CartArgs{...})) — compile-time checked
     /// fields, no json round-trip. Mirror of the typed navigation channel.
     bool on_mount(const wb::module_api::CartArgs& args) override {
         draftName.set(args.product);
@@ -120,6 +122,8 @@ public:
 private:
     [[nodiscard]] double compute_subtotal_() const;
     [[nodiscard]] int compute_item_count_() const;
+
+    aria::i18n::TextBindings texts_{locale_, "cart"};  // last
 };
 
 }  // namespace wb::cart

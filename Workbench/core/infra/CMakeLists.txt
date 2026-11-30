@@ -5,7 +5,6 @@
 add_library(wb_infra STATIC
     ServiceHub.cpp
     log/Log.cpp
-    i18n/I18n.cpp
     storage/LocalFileStorageService.cpp
     secret/StubSecretStore.cpp
     crypto/StubCryptoService.cpp
@@ -15,7 +14,7 @@ add_library(wb_infra STATIC
     http/StubHttpClient.cpp
 )
 
-# core root is one level up: include like "infra/i18n/II18nService.h"
+# core root is one level up: include like "infra/storage/IStorageService.h"
 target_include_directories(wb_infra PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/..
 )

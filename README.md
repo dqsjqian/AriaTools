@@ -9,8 +9,8 @@
 一份 C++23 核心，驱动 Qt / iOS / Android / Web 四个 View 壳
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![Release](https://img.shields.io/badge/AriaTools-v1.1.0-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
-[![Framework](https://img.shields.io/badge/Aria-v3.3.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
+[![Release](https://img.shields.io/badge/AriaTools-v1.2.0-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Framework](https://img.shields.io/badge/Aria-v3.4.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Qt6%20%7C%20iOS%20%7C%20Android%20%7C%20Web-lightgrey.svg)](#)
 
@@ -42,11 +42,11 @@
 - 📦 **一个模块一个库** —— `wb_add_module()` 单行声明；SOURCES（跨平台逻辑）+ QT_SOURCES / IOS_SOURCES / Android 页面（平台 View）按平台条件编译；每个模块可独立编译为静态库
 - 🔓 **模块间零耦合** —— 模块间通过 `EventBus` 通信（publish/subscribe），无直接依赖；演示：cart 加商品 → dashboard/chat/notes 三模块同时收到通知
 - 🎛 **强类型 MVVM** —— View → ViewModel → Model → Service → 基础设施，依赖注入走 `ServiceHub`/DI Container，无 Service Locator、无全局单例
-- 🌍 **国际化** —— 通过 `aria::i18n` 的显式 `LocaleContext`、XML catalog 和组合式 text binding 提供运行时切语言；`BaseVm::text()` 只保留 Workbench 源文件域名推导
+- 🌍 **国际化** —— 直接使用 `aria::i18n`：ServiceHub 持有显式 `LocaleContext`（XML catalog、`zh-CN` 默认、`common` 公共域），VM 组合 `aria::i18n::TextBindings` 并显式写出模块域名，运行时切语言自动刷新文案
 - 🔌 **平台服务注入** —— UI 线程 executor / 工作线程池 / 延时调度器由各平台壳注入 `ServiceHub`，模块经 `ModuleContext` 获取，业务代码零平台依赖
 - 🖥 **四平台 View 壳** —— Qt6（桌面）、iOS（UIKit）、Android（Compose side-channel + 原生 View/JniAdapter 双路径）、Web（HTTP/REST/SSE 薄客户端）
-- 🧭 **路由呈现方式（presentation）** —— `NavigatorHost::Push<I>(payload, NavOptions)` 一次调用指定目标**如何呈现**：`Push`（栈内嵌）/ `Modal`（模态对话框）/ `Window`（独立顶层窗口）；三端 View 各自映射原生呈现（Qt QStackedWidget / QDialog / 顶层窗口，iOS child VC / present VC，Android 内嵌 / Compose Dialog），关闭模态或窗口自动 Pop 栈条目
-- 🧩 **拓展点（MountRegistry）** —— `IModule::register_mounts` 让一个模块把 UI 挂载到另一个模块声明的槽位（VS Code `contributes.views` / Eclipse extension-point 模式）：`Provide(slotId, moduleId, factory)` / `Resolve(slotId)`；宿主与提供者**零耦合**（宿主只认槽位 id，提供者不知宿主）；`SetEnabled` 热切换、无填充物显示占位（优雅降级）；挂载的是提供者**主 VM**（与模块 tab 共享数据，三端交互一致）
+- 🧭 **路由呈现方式（presentation）** —— `ctx.navigate<I>(payload, NavOptions)` 经 `aria::app::TypedRouteRegistry` 解析目标、推入 `aria::binding::Navigator`，一次调用指定目标**如何呈现**：`Push`（栈内嵌）/ `Modal`（模态对话框）/ `Window`（独立顶层窗口）；三端 View 各自映射原生呈现（Qt QStackedWidget / QDialog / 顶层窗口，iOS child VC / present VC，Android 内嵌 / Compose Dialog），关闭模态或窗口自动 Pop 栈条目
+- 🧩 **拓展点（`aria::app::MountRegistry`）** —— `IModule::contribute` 让一个模块把 UI 挂载到另一个模块声明的槽位（VS Code `contributes.views` / Eclipse extension-point 模式）：`provide(slotId, providerId, factory)` / `resolve(slotId)`；宿主与提供者**零耦合**（宿主只认槽位 id，提供者不知宿主）；`set_enabled` 热切换、无填充物显示占位（优雅降级）；挂载的是提供者**主 VM**（与模块 tab 共享数据，三端交互一致）
 - 🧪 **Framework Lab** —— 用一个真实跨端模块展示 `ObservableList` + `FilteredList` + `Selection`、`Property` → `Computed` 派生链和 `GraphInspector` 快照；Qt / UIKit / Compose 共用同一份 C++ ViewModel。
 
 ## 🏗 架构分层
@@ -56,8 +56,8 @@ AriaTools/
 ├── Workbench/
 │   ├── core/                     # ★ 纯 C++，零平台 UI 依赖
 │   │   ├── utils/                #   wb_utils    工具函数
-│   │   ├── infra/                #   wb_infra    稳定服务（i18n/storage/settings/…）+ DI + EventBus
-│   │   ├── module_api/           #   wb_module_api 模块契约（IModule/ModuleContext/BaseVm）
+│   │   ├── infra/                #   wb_infra    稳定服务（locale/storage/settings/…）+ DI + EventBus
+│   │   ├── module_api/           #   wb_module_api 模块契约（IModule/ModuleContext/NavigationEntryVm）
 │   │   └── app/                  #   wb_core_app 组装层（AppCore + ModulesManifest）
 │   ├── modules/<mod>/            # ★ 业务模块，每个一个静态库
 │   │   ├── viewmodels/           #   VM：全部业务逻辑（Property/Computed/Command）
@@ -181,35 +181,51 @@ bus.subscribe<wb::shared::events::ItemAddedToCart>([](const auto& ev) {
 
 演示链：cart 加商品 → dashboard 徽章刷新 + chat 系统消息 + notes 自动创建日志。
 
-### 跨模块拓展点（MountRegistry）
+### 跨模块拓展点（aria::app::MountRegistry）
 
 除了"导航"（把另一个模块的页面推入栈），模块还可以把 UI **挂载**到另一个模块声明的槽位——这是 VS Code `contributes.views` / Eclipse extension-point 模式的 C++ 实现，宿主与提供者零耦合：
 
 ```cpp
-// 提供者（cart 模块，register_mounts 里）
-mounts.Provide(wb::module_api::DashboardSlots::kContent, id(),
-               [](ModuleContext& ctx) {
-                   return ctx.primary_vm("cart");  // 共享主 VM：与 tab 数据一致
-               });
+// 提供者（cart 模块，IModule::contribute 里；句柄交给 AppCore 持有）
+handles += ctx.mounts().provide(DashboardSlots::kContent, id(),
+    [](ModuleContext& context) {
+        return context.views().get("cart");  // 共享主 VM：与 tab 数据一致
+    });
 
 // 宿主（dashboard 模块）
-if (auto m = ctx.mounts().Resolve(DashboardSlots::kContent)) {
-    // 渲染 m->moduleId 的 UI（按 ViewFactory），数据来自 m->vm
+if (auto m = ctx.mounts().resolve(DashboardSlots::kContent)) {
+    // 渲染 m->provider_id 的 UI（按 ViewFactory），数据来自 m->vm
 } else {
     render_placeholder();  // 无填充物 → 占位（优雅降级）
 }
 ```
 
 - **零耦合**：宿主只认识槽位 id（`DashboardSlots::kContent`），提供者不知道谁在消费；删掉提供者模块 → 槽位自动空置，不崩
-- **热切换**：`SetEnabled(slotId, bool)` 保留提供者 factory 只切换开关——dashboard 的"切换拓展挂载"按钮即演示
+- **热切换**：`set_enabled(slotId, bool)` 保留提供者 factory 只切换开关——dashboard 的"切换拓展挂载"按钮即演示
+- **带参挂载**：`resolve<IMountCartArgs>(slot, CartArgs{...})` 走强类型参数，`resolve<IMountArgs>(slot, json)` 走 JSON；目标 VM 未实现该接口或拒绝参数时不挂载
+- **注册即句柄**：同一槽位重复 `provide` 会抛 `std::invalid_argument`，启动事务整体回滚；释放句柄即撤销贡献
 - **共享实例**：挂载的是提供者**主 VM**，挂载 UI 与模块 tab 显示/编辑同一份数据；Android side-channel 命令路由因此零改动即可交互
 - **与导航正交**：导航 = 推入新页面实例（可返回）；挂载 = 常驻共享面板。dashboard 同时演示两者（挂载 cart + 模态/窗口导航）
 
 ## 统一 Python 入口
 
-`python scripts/build.py --platform qt` 串联现有锁定依赖获取与 Qt 构建；`--platform web|ios|android` 选择实际存在的壳或原生核心。`--dry-run` 只输出计划，`--offline` 复用缓存。桌面构建加 `--test` 会开启并运行主应用 CTest（含 i18n、模块组装及 Qt 离屏 probe），再分别配置、构建并运行 calendar、cart、dashboard、frameworklab、notes、tools 六个模块的独立 CTest 工程；移动端执行仍需模拟器或真机 runner。构建目录隔离平台、工具链、配置、架构和 iOS SDK，避免 MSVC/MinGW 与设备/模拟器缓存混用。
+所有平台只有一个入口 `scripts/build.py`（原 `Workbench/scripts/` 下的平台脚本已合并进来）：
 
-Android 需 `--ndk`，iOS 需 macOS/Xcode；入口不代替 APK 打包、真机签名和部署，保留现有平台脚本处理这些环节。Windows MSVC 外部 TLS 构建仍需 Developer PowerShell 与 Perl/NASM；MSYS2 UCRT64 需 make、perl 和 git。`--qt-prefix` 可显式选择匹配编译器的 Qt。
+| 命令 | 作用 |
+|---|---|
+| `build`（默认） | 配置并构建；加 `--test` 运行主机回归 |
+| `run` | 构建后启动：Qt（macOS 用 `open` 打开 .app）、Web 服务、iOS 真机（签名后经 devicectl 安装并启动） |
+| `probe` | 构建后运行 `--probe` 自检：Qt（离屏）实例化所有模块与 View，Web 校验 HTTP 协议 |
+| `open` | 生成 iOS Xcode 工程并打开 |
+| `clean` | 删除本次计划的构建目录（Android 同时删除 Gradle 产物），只删构建树 |
+| `env` | 输出构建将使用的工具链（MSVC / Xcode / Android SDK·NDK·CMake / ForgeDeps 工作区），缺失时返回非零 |
+| `deps` | 只配置，准备共享依赖 SDK |
+
+`--platform qt|web|ios|android` 选择实际存在的壳或原生核心。`--dry-run` 只输出计划，`--offline` 复用缓存。桌面构建加 `--test` 会开启并运行主应用 CTest（含 i18n、模块组装及 Qt 离屏 probe），再分别配置、构建并运行 calendar、cart、dashboard、frameworklab、notes、tools 六个模块的独立 CTest 工程；移动端执行仍需模拟器或真机 runner。构建目录隔离平台、工具链、配置、架构和 iOS SDK，避免 MSVC/MinGW 与设备/模拟器缓存混用；切换配置不会清空旧目录。
+
+- **Android**：构建目录固定为 Gradle 工程读取的 `build/platforms/android`；未给 `--ndk`/`ANDROID_NDK_ROOT` 时，按 `android-dependencies.json` 的 profile 从 `ANDROID_SDK_ROOT`（或 `--android-sdk`）选 NDK，并使用 profile 指定的 SDK CMake/Ninja。构建后把 `libwb_*.a` 收集到 `lib/` 并校验 JSON 头；`--apk` 再在同一 SDK 租约下运行 `android_dependencies.py resolve` 与 `gradlew assembleDebug`。
+- **iOS**：Xcode 生成器；`xcode-select` 只指向 Command Line Tools 时临时改用已安装 Xcode 的 `DEVELOPER_DIR`。`--ios-sdk iphoneos` 配合 `--ios-team`（或 `WB_IOS_DEV_TEAM`）开启自动签名；`run` 用 `--ios-device`（或 `WB_IOS_DEVICE`）或第一台已连接真机。
+- **Windows**：默认 Visual Studio 生成器自行发现 MSVC；`--generator Ninja` 且未处于开发者命令行时，用 vswhere 与注册表定位 VS、最新 MSVC 和 Windows SDK 并写入 PATH/INCLUDE/LIB，同时合并大小写不同的 PATH、移除 MSYS2 的 INCLUDE/LIB。未指定 `--qt-prefix`/`QT_DIR` 时在标准 Qt 安装目录查找 `msvc2022_64`/`msvc2019_64`。外部 TLS 构建仍需 Perl/NASM；MSYS2 UCRT64 需 make、perl 和 git。
 
 macOS 的 `--arch x86_64` / `--arch arm64` 同时选择应用和模块测试的实际目标架构；Visual Studio 使用 `--generator-platform x64`（或 `ARM64`）。`--cmake-arg=-DNAME[:TYPE]=VALUE` 只补充 CMake 定义，不能覆盖入口已选择的配置、源码或平台。复用 `--build-dir` 时会先检查已有编译器、工具链、架构和依赖路径；冲突需另选目录，原缓存不会删除。
 
@@ -225,7 +241,7 @@ python scripts/build.py --test
 
 默认从 `dependencies.json` 的已解析锁准备源码和 SDK；构建不自动选择新版本。`FORGEDEPS_HOME` 可覆盖已注册工作区。源码位于工作区 `sources/`，Aria 和第三方产物位于 `build/<name>/<target>/`；应用直接链接此处，每个目标只保留当前产物。版本、编译器、ABI、源码或配方变化会触发显式构建替换，失败保留旧产物。
 
-本工程使用 Aria 3.3.0 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.1.9 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
+本工程使用 Aria 3.4.0 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.1.10 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
 
 `--aria-root /path/to/Aria`（CMake 的 `ARIA_DIR`，Tutorial 为 `ARIA_ROOT`）提供可编辑源码；其内容仍被哈希并编译进共享 SDK，不再嵌入应用子目录。Qt、NDK 和 Apple SDK 由用户安装，实际工具链与 Qt 内容进入产物身份。更新版本使用 `scripts/ci/update_dependencies.py`，审查并提交锁文件。
 
@@ -234,55 +250,44 @@ Python 入口持有配置、编译、测试和部署所需的消费锁。手工�
 `fetch_aria.py` 只用于单独准备共享源码；本地镜像开发 checkout 使用 `--source <repo> --destination <path>`。默认应用构建不需要先运行此命令。
 
 
-### Qt 桌面（macOS / Linux）
+### Qt 桌面（macOS / Linux / Windows）
 
 ```bash
-bash Workbench/scripts/gen-mac.sh            # configure + build（Release）
-bash Workbench/scripts/gen-mac.sh run        # 构建后直接启动
+python scripts/build.py --platform qt                 # configure + build（Release；macOS 自动用 Homebrew Qt）
+python scripts/build.py run --platform qt             # 构建后直接启动
+python scripts/build.py probe --platform qt           # 构建 + 校验所有模块与 Qt View
+python scripts/build.py --platform qt --test          # 构建 + 主应用与六个模块测试
+python scripts/build.py --platform qt --config Debug  # Debug（独立构建目录）
 ```
 
-### Qt 桌面（Windows，MSVC + Qt6）
-
-```powershell
-pwsh Workbench/scripts/gen-win.ps1           # configure + build（Release）
-pwsh Workbench/scripts/gen-win.ps1 run       # 构建后直接启动
-pwsh Workbench/scripts/gen-win.ps1 probe     # 构建 + 校验所有模块与 Qt View
-pwsh Workbench/scripts/gen-win.ps1 tests     # 构建 + 跑模块测试
-```
-
-工具链自动探测：vswhere 定位 VS（2022/2026 均支持）、注册表读 Windows Kits 路径、Qt6 自动检测（`QT_DIR` 或标准 Qt 安装目录）。可选环境变量：`$env:QT_DIR` 指定 Qt 前缀、`$env:ARIA_VS_GENERATOR` 覆盖 CMake 生成器。
+Windows 默认 MSVC + Visual Studio 生成器，Qt 取 `--qt-prefix`、`QT_DIR` 或标准 Qt 安装目录；`--generator Ninja` 会自动准备 MSVC 环境，`--generator "Visual Studio 18 2026" --generator-platform x64` 显式选 VS；MSYS2 用 `--toolchain mingw`。
 
 ### iOS（需 Xcode）
 
 ```bash
-bash Workbench/scripts/gen-ios.sh            # 生成 Xcode 工程
-bash Workbench/scripts/gen-ios.sh build      # 生成 + 构建模拟器（免签）
-WB_IOS_DEV_TEAM=YOUR_TEAM_ID bash Workbench/scripts/gen-ios.sh device # 真机构建与安装
+python scripts/build.py open --platform ios           # 生成 Xcode 工程并打开
+python scripts/build.py --platform ios                # 构建模拟器（免签）
+python scripts/build.py run --platform ios --ios-sdk iphoneos --ios-team YOUR_TEAM_ID  # 真机签名、安装并启动
 ```
 
 ### Android（使用锁定的工具链 profile）
 
-先按 [Android 依赖说明](docs/android-dependencies.md) 安装所选 profile 的 SDK/NDK/CMake 与 JDK；当前 profile 使用 NDK r30、compile SDK 37 和 JDK 17。脚本从 `android-dependencies.json` 读取具体工具链版本，原生核心与 APK 必须使用一致的选择。
+先按 [Android 依赖说明](docs/android-dependencies.md) 安装所选 profile 的 SDK/NDK/CMake 与 JDK；当前 profile 使用 NDK r30、compile SDK 37 和 JDK 17。入口从 `android-dependencies.json` 读取具体工具链版本，原生核心与 APK 必须使用一致的选择。
 
 ```bash
-bash Workbench/scripts/gen-android.sh        # 仅核心静态库
-bash Workbench/scripts/gen-android.sh --apk  # 核心 + Gradle 打包 APK
+python scripts/build.py --platform android            # 仅核心静态库 → build/platforms/android/
+python scripts/build.py --platform android --apk      # 核心 + Gradle 打包 APK
+python scripts/build.py clean --platform android      # 清理原生与 Gradle 产物
 ```
 
 ### Web
 
+Web 壳不依赖 Qt，各桌面系统命令相同：
+
 ```bash
-bash Workbench/scripts/gen-web.sh build  # 构建 C++ HTTP 壳
-bash Workbench/scripts/gen-web.sh run    # 启动 http://127.0.0.1:19090
-bash Workbench/scripts/gen-web.sh probe  # 实测 /aria/health + /aria/views
-```
-
-Windows 用 PowerShell 版（Web 壳不依赖 Qt，纯 C++）：
-
-```powershell
-pwsh Workbench/scripts/gen-web.ps1 build
-pwsh Workbench/scripts/gen-web.ps1 run
-pwsh Workbench/scripts/gen-web.ps1 probe
+python scripts/build.py --platform web                # 构建 C++ HTTP 壳
+python scripts/build.py run --platform web            # 启动 http://127.0.0.1:19090
+python scripts/build.py probe --platform web          # 实测 /aria/health + /aria/views
 ```
 
 Web 壳直接复用 C++ `TipCalcVm`：浏览器输入通过 HTTP worker 回到 graph thread，再写入 `Property`；派生结果从 `Computed` 经 `BindingEngine` 返回 REST/SSE。

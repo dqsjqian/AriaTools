@@ -10,14 +10,13 @@
 // lives entirely in the VM layer. The VM only knows the *interface*
 // (wb::module_api::ICartPage) from the framework kernel — it never includes
 // the cart module's headers. Routing:
-//     ctx.navigator().Push<ICartPage>(params)   // cart implements it
-// If no module implements ICartPage (module removed), Push returns false.
+//     ctx.navigate<ICartPage>(params)   // cart implements it
+// If no module implements ICartPage (module removed), navigate returns false.
 //
 #include "aria/aria.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 #include "module_api/ModuleContext.h"
-#include "module_api/MountRegistry.h"
-#include "module_api/NavigatorHost.h"
 #include "module_api/capabilities/cart/ICartPage.h"
 #include "aria/subscription.hpp"
 
@@ -25,7 +24,10 @@
 
 namespace wb::dashboard {
 
-class DashboardVm final : public wb::core::BaseVm {
+class DashboardVm final : public aria::binding::ViewModel {
+    wb::module_api::ModuleContext& ctx_;
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
     explicit DashboardVm(wb::module_api::ModuleContext& ctx);
 
@@ -43,12 +45,12 @@ public:
     // ── Cross-module extension point (mount) ───────────────────────────
     /// The mounted provider's module id for slot "dashboard.content"
     /// ("" = slot empty → View renders the placeholder). Mirrors
-    /// MountRegistry for side-channel platforms.
+    /// ctx.mounts() for side-channel platforms.
     aria::Property<std::string> mountedModule;
     /// The mounted provider's ViewModel instance (nullptr when empty).
     /// The View builds the provider's UI from this via the View factory.
     aria::Property<std::shared_ptr<aria::binding::ViewModel>> mountedVm;
-    /// Toggle the extension on/off (SetEnabled — the provider stays
+    /// Toggle the extension on/off (set_enabled — the provider stays
     /// registered, the host just flips the switch). Demonstrates live
     /// hot-plug of another module's UI into this page.
     aria::Command<> mountToggle;
@@ -66,16 +68,16 @@ public:
     /// Pop the navigation stack.
     aria::Command<> navBack;
 
-    /// The shared navigator (AppCore-owned). View binds to current()/depth().
-    [[nodiscard]] wb::module_api::NavigatorHost& navigator() const {
-        return *navigator_;
+    /// The shared navigator (ModuleContext-owned). View binds to current/depth.
+    [[nodiscard]] aria::binding::Navigator& navigator() const {
+        return ctx_.navigator();
     }
 
     /// Current pushed page's module id ("" when the stack is at root).
     /// Mirrors the navigator for side-channel platforms (Android) that
     /// cannot bind the Navigator directly.
     aria::Property<std::string> navCurrentModule;
-    /// Navigation stack depth (mirrors navigator().depth()).
+    /// Navigation stack depth (mirrors navigator().depth).
     aria::Property<int> navDepth{0};
     /// Current entry's Presentation kind (0=Push, 1=Modal, 2=Window),
     /// mirrored for side-channel platforms.
@@ -89,9 +91,6 @@ public:
 private:
     void sync_mount_state();
 
-    wb::module_api::NavigatorHost* navigator_ = nullptr;
-    wb::module_api::MountRegistry* mounts_ = nullptr;
-
     // Cross-module subscriptions live for the VM's entire lifetime (not in
     // bag()) so the badge stays current even when the user is on another tab.
     aria::Subscription lang_sub_;
@@ -100,6 +99,7 @@ private:
     aria::Subscription qty_sub_;
     aria::Subscription nav_sync_sub_;
     aria::Subscription mount_sub_;
+    aria::i18n::TextBindings texts_{locale_, "dashboard"};  // last
 };
 
 }  // namespace wb::dashboard

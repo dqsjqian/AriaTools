@@ -223,10 +223,10 @@ def validate_candidate(project, native_root, versions, request, profiles):
     native_build = native_root / "build/platforms/android"
     for required in ("include/nlohmann/json.hpp", "aria-sdk.txt", "sdk-prefixes.txt", "dependency-environment.txt", "lib/libwb_core_app.a"):
         if not (native_build / required).is_file():
-            raise ValueError(f"Native export {required} is missing; run gen-android.sh first")
+            raise ValueError(f"Native export {required} is missing; run python scripts/build.py --platform android first")
     native_cache = native_build / "CMakeCache.txt"
     if not native_cache.is_file():
-        raise ValueError("Build the native core with gen-android.sh before resolving Android libraries")
+        raise ValueError("Build the native core with python scripts/build.py --platform android before resolving Android libraries")
     ndk_path = next((line.split("=", 1)[1] for line in native_cache.read_text().splitlines()
                      if line.startswith(("CMAKE_ANDROID_NDK:", "ANDROID_NDK:"))), None)
     if not ndk_path:
@@ -235,7 +235,7 @@ def validate_candidate(project, native_root, versions, request, profiles):
         if toolchain and Path(toolchain).name == "android.toolchain.cmake":
             ndk_path = str(Path(toolchain).resolve().parents[2])
     if not ndk_path:
-        raise ValueError("Native core cache has no selected NDK; rebuild it with gen-android.sh")
+        raise ValueError("Native core cache has no selected NDK; rebuild it with python scripts/build.py --platform android")
     properties = (Path(ndk_path) / "source.properties").read_text()
     revision = re.search(r"^Pkg.Revision\s*=\s*(\S+)", properties, re.MULTILINE)
     if not revision or revision.group(1) != versions["ndk"]:

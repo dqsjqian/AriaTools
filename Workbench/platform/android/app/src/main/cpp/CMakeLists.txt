@@ -1,7 +1,7 @@
 # CMakeLists — Workbench Android JNI bridge (aria_jni.so).
 #
-# Links the NDK cross-built core static libs from scripts/gen-android.sh
-# (stage 1). All include dirs are the same set the core build itself uses
+# Links the NDK cross-built core static libs staged by
+# `python scripts/build.py --platform android` in build/platforms/android. All include dirs are the same set the core build itself uses
 # (see build/platforms/android/compile_commands.json).
 #
 # Required: -DWB_NATIVE_ROOT=<AriaTools repo root> (set by app/build.gradle.kts).
@@ -19,7 +19,7 @@ endif()
 set(WB_ROOT  "${WB_NATIVE_ROOT}/Workbench")
 set(WB_NATIVE_BUILD "${WB_NATIVE_ROOT}/build/platforms/android")
 if(NOT EXISTS "${WB_NATIVE_BUILD}/aria-sdk.txt")
-    message(FATAL_ERROR "Native Aria SDK manifest is missing; run gen-android.sh first")
+    message(FATAL_ERROR "Native Aria SDK manifest is missing; run python scripts/build.py --platform android first")
 endif()
 file(STRINGS "${WB_NATIVE_BUILD}/aria-sdk.txt" ARIA_SDK_PREFIX LIMIT_COUNT 1)
 file(STRINGS "${WB_NATIVE_BUILD}/dependency-environment.txt" _receipt LIMIT_COUNT 1)
@@ -34,12 +34,12 @@ execute_process(COMMAND "${FORGEDEPS_PYTHON_EXECUTABLE}" -c
     "${_receipt}" RESULT_VARIABLE _lease_status OUTPUT_VARIABLE _prefixes
     ERROR_VARIABLE _lease_error OUTPUT_STRIP_TRAILING_WHITESPACE)
 if(NOT _lease_status EQUAL 0)
-    message(FATAL_ERROR "Run gen-android.sh --apk under the shared SDK lease: ${_lease_error}")
+    message(FATAL_ERROR "Build through python scripts/build.py --platform android --apk (shared SDK lease): ${_lease_error}")
 endif()
 list(PREPEND CMAKE_PREFIX_PATH ${_prefixes})
 # Name the config directory: a cross build re-roots every search prefix under
-# CMAKE_FIND_ROOT_PATH, so PATHS never reaches the SDK that gen-android.sh
-# just staged.
+# CMAKE_FIND_ROOT_PATH, so PATHS never reaches the SDK that the native
+# build just staged.
 set(aria_DIR "${ARIA_SDK_PREFIX}/lib/cmake/aria" CACHE PATH "Aria package config" FORCE)
 find_package(aria CONFIG REQUIRED COMPONENTS core async runtime binding i18n app jni NO_DEFAULT_PATH)
 # The JSON package is header-only and comes from the host-visible shared
@@ -119,7 +119,6 @@ target_link_libraries(aria_jni
     ${WB_LIB}/libwb_module_theme.a
     ${WB_LIB}/libwb_module_wizard.a
     ${WB_LIB}/libwb_infra.a
-    ${WB_LIB}/libwb_module_api.a
     ${WB_LIB}/libwb_utils.a
     aria::adapters::jni
     aria::binding

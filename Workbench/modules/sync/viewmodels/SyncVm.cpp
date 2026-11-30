@@ -1,17 +1,15 @@
 #include "viewmodels/SyncVm.h"
 
-#include "infra/i18n/I18n.h"
-
 namespace wb::sync {
 
 namespace {
 constexpr const char* kTokenKey = "gitee.token";
 }
 
-SyncVm::SyncVm(wb::i18n::Context context, wb::services::ISyncService& sync,
+SyncVm::SyncVm(std::shared_ptr<aria::i18n::LocaleContext> locale, wb::services::ISyncService& sync,
                wb::services::ISettingsService& settings,
                wb::services::ISecretStore& secrets)
-    : BaseVm(std::move(context)), dataDir(""),
+    : locale_(std::move(locale)), dataDir(""),
       remoteUrl(""),
       branch("main"),
       username(""),
@@ -39,19 +37,19 @@ SyncVm::SyncVm(wb::i18n::Context context, wb::services::ISyncService& sync,
       settings_(settings),
       secrets_(secrets)
 {
-    text(title,         "title");
-    text(hint,          "hint");
-    text(dataDirLabel,  "data_dir");
-    text(remoteLabel,   "remote");
-    text(branchLabel,   "branch");
-    text(usernameLabel, "username");
-    text(tokenLabel,    "token");
-    text(autoSyncLabel, "auto_sync");
-    text(saveLabel,     "save_config");
-    text(syncLabel,     "sync_now");
-    text(pullLabel,     "pull");
-    text(pushLabel,     "push");
-    localize([this] { status.set(wb::i18n::str(i18n(), "ready")); });
+    texts_.text(title,         "title");
+    texts_.text(hint,          "hint");
+    texts_.text(dataDirLabel,  "data_dir");
+    texts_.text(remoteLabel,   "remote");
+    texts_.text(branchLabel,   "branch");
+    texts_.text(usernameLabel, "username");
+    texts_.text(tokenLabel,    "token");
+    texts_.text(autoSyncLabel, "auto_sync");
+    texts_.text(saveLabel,     "save_config");
+    texts_.text(syncLabel,     "sync_now");
+    texts_.text(pullLabel,     "pull");
+    texts_.text(pushLabel,     "push");
+    texts_.localize([this] { status.set(locale_->tr("sync", "ready")); });
 
     load_config_();
 }
@@ -79,7 +77,7 @@ void SyncVm::save_config_() {
     s.encryptScope = static_cast<wb::services::EncryptScope>(encryptScope.get());
     settings_.save();
     if (!token.get().empty()) secrets_.store(kTokenKey, token.get());
-    status.set(wb::i18n::str(i18n(), "config_saved"));
+    status.set(locale_->tr("sync", "config_saved"));
 }
 
 void SyncVm::append_log_(const std::string& line) {

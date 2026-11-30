@@ -1,14 +1,14 @@
 #include "viewmodels/NotesVm.h"
 
-#include "infra/i18n/I18n.h"
 #include "events/CrossModuleEvents.h"
 
+#include "aria/reactive/reactive.hpp"
 #include "aria/runtime/event_bus.hpp"
 
 namespace wb::notes {
 
-NotesVm::NotesVm(wb::i18n::Context context, std::shared_ptr<NotesModel> model)
-    : BaseVm(std::move(context)), notes(model->notes),
+NotesVm::NotesVm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<NotesModel> model)
+    : locale_(std::move(locale)), notes(model->notes),
       selectedId(model->selectedId),
       editTitle(""),
       editBody(""),
@@ -41,16 +41,17 @@ NotesVm::NotesVm(wb::i18n::Context context, std::shared_ptr<NotesModel> model)
     track(editBody.on_changed([this](const std::string& v) { model_->set_body(v); }));
 
     // Static text: written near the use site, auto-refreshed on language switch.
-    text(title,            "title");
-    text(hint,             "hint");
-    text(addLabel,         "add");
-    text(saveLabel,        "save");
-    text(deleteLabel,      "delete");
-    text(titlePlaceholder, "title_placeholder");
-    text(bodyPlaceholder,  "body_placeholder");
+    texts_.text(title,            "title");
+    texts_.text(hint,             "hint");
+    texts_.text(addLabel,         "add");
+    texts_.text(saveLabel,        "save");
+    texts_.text(deleteLabel,      "delete");
+    texts_.text(titlePlaceholder, "title_placeholder");
+    texts_.text(bodyPlaceholder,  "body_placeholder");
 
     // Dynamic status: refreshes both on list-size change and on language change.
-    localize([this] { refresh_status_(); });
+    // Untracked: the list has its own change subscription below.
+    texts_.localize([this] { aria::reactive::untracked([this] { refresh_status_(); }); });
     track(notes.on_any_change([this]() { refresh_status_(); }));
 
     // ── Cross-module: subscribe to cart events ────────────────────────
@@ -103,15 +104,16 @@ void NotesVm::load_selection_into_editor_() {
 void NotesVm::refresh_status_() {
     const auto n = notes.size();
     if (n == 0) {
-        status.set(wb::i18n::str(i18n(), "empty"));
+        status.set(locale_->tr("notes", "empty"));
     } else {
-        status.set(wb::i18n::str(i18n(), "count_prefix") + std::to_string(n) + wb::i18n::str(i18n(), "count_suffix"));
+        status.set(locale_->tr("notes", "count_prefix") + std::to_string(n) +
+                   locale_->tr("notes", "count_suffix"));
     }
 }
 
 
 std::string NotesVm::display_title(const Note& n) const {
-    return n.title.empty() ? wb::i18n::str_in(i18n(), "common", "untitled")
+    return n.title.empty() ? locale_->tr("common", "untitled")
                            : n.title;
 }
 

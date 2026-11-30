@@ -3,27 +3,28 @@
 // WizardVmHostVm — adapts the plain (non-ViewModel) WizardVm to the
 // IModule contract (ViewModel lifecycle) by composition.
 //
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 #include "viewmodels/WizardVm.h"
 
 namespace wb::wizard {
 
-class WizardVmHostVm final : public wb::core::BaseVm {
+class WizardVmHostVm final : public aria::binding::ViewModel {
 public:
-    WizardVmHostVm(wb::i18n::Context context)
-        : BaseVm(context), vm_(std::move(context)) {
-        text(title, "title");
-        text(desc,  "desc");
-        text(step1Label,       "step1");
-        text(step2Label,       "step2");
-        text(step3Label,       "step3");
-        text(usernameLabel,    "username");
-        text(emailLabel,        "email");
-        text(finishLabel,       "finish");
-        text(unfinishedLabel,   "unfinished");
-        text(themeLightLabel,     "theme_light");
-        text(themeDarkLabel,      "theme_dark");
-        text(themeSolarizedLabel, "theme_solarized");
+    explicit WizardVmHostVm(std::shared_ptr<aria::i18n::LocaleContext> locale)
+        : vm_(locale), texts_(std::move(locale), "wizard") {
+        texts_.text(title, "title");
+        texts_.text(desc,  "desc");
+        texts_.text(step1Label,       "step1");
+        texts_.text(step2Label,       "step2");
+        texts_.text(step3Label,       "step3");
+        texts_.text(usernameLabel,    "username");
+        texts_.text(emailLabel,        "email");
+        texts_.text(finishLabel,       "finish");
+        texts_.text(unfinishedLabel,   "unfinished");
+        texts_.text(themeLightLabel,     "theme_light");
+        texts_.text(themeDarkLabel,      "theme_dark");
+        texts_.text(themeSolarizedLabel, "theme_solarized");
     }
 
     // UI text (i18n, auto-refresh on language change).
@@ -43,6 +44,7 @@ public:
     const WizardVm& inner() const { return vm_; }
 private:
     WizardVm vm_;
+    aria::i18n::TextBindings texts_;  // last: released before the bound properties
 };
 
 }  // namespace wb::wizard

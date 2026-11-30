@@ -6,13 +6,17 @@
 #include "aria/aria.hpp"
 #include <string>
 #include <vector>
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 
 namespace wb::settings {
 
-class SettingsVm final : public wb::core::BaseVm {
+class SettingsVm final : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;  // first: member initializers read the language
+
 public:
-    SettingsVm(wb::i18n::Context context);
+    explicit SettingsVm(std::shared_ptr<aria::i18n::LocaleContext> locale);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
 
     aria::Property<std::string> language;   ///< Current language code
 
@@ -33,6 +37,9 @@ public:
     aria::Command<std::string> switchLanguage;
 
     void on_activate() override;
+
+private:
+    aria::i18n::TextBindings texts_{locale_, "settings"};  // last
 };
 
 }  // namespace wb::settings

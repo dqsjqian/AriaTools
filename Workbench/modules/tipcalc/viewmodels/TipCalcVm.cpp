@@ -4,8 +4,8 @@
 
 namespace wb::tipcalc {
 
-TipCalcVm::TipCalcVm(wb::i18n::Context context)
-    : BaseVm(std::move(context)), bill(238.0),
+TipCalcVm::TipCalcVm(std::shared_ptr<aria::i18n::LocaleContext> locale)
+    : bill(238.0),
       tipPercent(15),
       people(2),
       tipAmount([this] { return bill.get() * tipPercent.get() / 100.0; }),
@@ -21,18 +21,19 @@ TipCalcVm::TipCalcVm(wb::i18n::Context context)
                   tipPercent = ((tipPercent.get() + 4) / 5) * 5;
               });
           },
-          [this] { return canRoundUp_(); })
+          [this] { return canRoundUp_(); }),
+      texts_(std::move(locale), "tipcalc")
 {
-    // i18n text (auto-refresh on language change via BaseVm).
-    text(title,         "title");
-    text(desc,          "desc");
-    text(billLabel,     "bill_label");
-    text(tipLabel,      "tip_label");
-    text(peopleLabel,   "people_label");
-    text(tipAmountText, "tip_amount");
-    text(totalText,     "total");
-    text(perPersonText, "per_person");
-    text(roundUpText,   "round_up");
+    // i18n text (auto-refresh on language change).
+    texts_.text(title,         "title");
+    texts_.text(desc,          "desc");
+    texts_.text(billLabel,     "bill_label");
+    texts_.text(tipLabel,      "tip_label");
+    texts_.text(peopleLabel,   "people_label");
+    texts_.text(tipAmountText, "tip_amount");
+    texts_.text(totalText,     "total");
+    texts_.text(perPersonText, "per_person");
+    texts_.text(roundUpText,   "round_up");
 }
 
 bool TipCalcVm::canRoundUp_() const {

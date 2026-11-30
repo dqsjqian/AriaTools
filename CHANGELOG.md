@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.2.0 — 2026-11-25
+
+- Use Aria's localization and application composition modules in Workbench.
+- Remove the Workbench wrappers over them (`BaseVm`, `wb::i18n`, `II18nService`,
+  `NavigatorHost` and the `MountRegistry`/`ModuleRegistry` facades). ViewModels
+  derive from `aria::binding::ViewModel` and compose `aria::i18n::TextBindings`;
+  `wb::infra::make_locale` keeps the zh-CN / `common` / domain-first policy;
+  `ModuleContext` owns the Aria navigator, route, mount and view registries and
+  adds `navigate<I>()`; `wb_module_api` is header-only.
+- Replace `IModule::register_navigation`/`register_mounts` with
+  `IModule::contribute(ctx, handles)`. Behavior changes: a duplicate route or slot
+  registration now throws and rolls the startup back instead of being ignored,
+  and translation domains are written explicitly instead of being inferred from
+  the source path.
+- Merge the platform scripts (`Workbench/scripts/gen-*.sh`, `gen-*.ps1`,
+  `msvc-env.ps1`) into `scripts/build.py`: `run`, `probe`, `open`, `clean` and
+  `env` commands, Android `--apk` packaging, signed iOS device install/launch,
+  and MSVC/Windows SDK discovery for Ninja builds.
+- Expire view registries before releasing their shutdown handles.
+- Build against Aria 3.4.0 and Mira 1.3.0; select OpenSSL 4.1.0 with
+  ForgeRecipes 0.1.10.
+
 ## 1.1.0
 
 - Select the published Aria 3.2.0 and Mira 1.1.1 dependencies.

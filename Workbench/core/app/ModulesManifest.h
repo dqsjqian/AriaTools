@@ -8,11 +8,15 @@
 // explicit manifest is more reliable, and "add a module = add one line here";
 // each module remains self-contained and independently buildable.
 //
-#include "module_api/ModuleRegistry.h"
+#include "module_api/IModule.h"
+
+#include <memory>
+#include <vector>
 
 namespace wb::app {
 
-/// Register all enabled modules into the registry (used after sorting by each module's order).
-void populate_modules(wb::module_api::ModuleRegistry& registry);
+/// Every enabled module, in manifest order. AppCore registers them in
+/// aria::app::ModuleRegistry, which orders them by IModule::order().
+[[nodiscard]] std::vector<std::shared_ptr<wb::module_api::IModule>> manifest_modules();
 
 }  // namespace wb::app

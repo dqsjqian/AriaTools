@@ -1,13 +1,13 @@
 #include "viewmodels/CalendarVm.h"
 
-#include "infra/i18n/I18n.h"
+#include "aria/reactive/reactive.hpp"
 
 #include <cstdio>
 
 namespace wb::calendar {
 
-CalendarVm::CalendarVm(wb::i18n::Context context, std::shared_ptr<CalendarModel> model)
-    : BaseVm(std::move(context)), days(model->days),
+CalendarVm::CalendarVm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<CalendarModel> model)
+    : locale_(std::move(locale)), days(model->days),
       subscriptions(model->subscriptions),
       monthTitle(""),
       subscribeUrl(""),
@@ -27,30 +27,33 @@ CalendarVm::CalendarVm(wb::i18n::Context context, std::shared_ptr<CalendarModel>
       }),
       model_(std::move(model))
 {
-    // Text: write freely here; text() sets the initial value immediately and auto-refreshes on language switch.
-    text(title,          "title");
-    text(hint,           "hint");
-    text(urlPlaceholder, "url_placeholder");
-    text(subscribeLabel, "subscribe");
-    text(prevLabel,      "prev");
-    text(nextLabel,      "next");
-    text(todayLabel,     "today");
-    text(refreshLabel,   "refresh");
-    text(wd1, "wd_mon");
-    text(wd2, "wd_tue");
-    text(wd3, "wd_wed");
-    text(wd4, "wd_thu");
-    text(wd5, "wd_fri");
-    text(wd6, "wd_sat");
-    text(wd7, "wd_sun");
+    // Text: texts_.text() sets the initial value immediately and auto-refreshes on language switch.
+    texts_.text(title,          "title");
+    texts_.text(hint,           "hint");
+    texts_.text(urlPlaceholder, "url_placeholder");
+    texts_.text(subscribeLabel, "subscribe");
+    texts_.text(prevLabel,      "prev");
+    texts_.text(nextLabel,      "next");
+    texts_.text(todayLabel,     "today");
+    texts_.text(refreshLabel,   "refresh");
+    texts_.text(wd1, "wd_mon");
+    texts_.text(wd2, "wd_tue");
+    texts_.text(wd3, "wd_wed");
+    texts_.text(wd4, "wd_thu");
+    texts_.text(wd5, "wd_fri");
+    texts_.text(wd6, "wd_sat");
+    texts_.text(wd7, "wd_sun");
 
     // Current-month event count text: refreshes on language switch (localize) and on count change.
-    localize([this] {
-        status.set(std::to_string(model_->monthEventCount.get()) + " " +
-                   wb::i18n::str(i18n(), "events_suffix"));
+    // Untracked: only the locale reruns this; the count has its own subscription below.
+    texts_.localize([this] {
+        aria::reactive::untracked([this] {
+            status.set(std::to_string(model_->monthEventCount.get()) + " " +
+                       locale_->tr("calendar", "events_suffix"));
+        });
     });
     track(model_->monthEventCount.on_changed([this](int n) {
-        status.set(std::to_string(n) + " " + wb::i18n::str(i18n(), "events_suffix"));
+        status.set(std::to_string(n) + " " + locale_->tr("calendar", "events_suffix"));
     }));
 
     track(model_->year.on_changed([this](int) { refresh_month_title_(); }));

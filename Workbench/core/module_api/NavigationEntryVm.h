@@ -12,8 +12,7 @@
 // The View layer reads `module_id()` to pick the right ViewFactory builder,
 // `inner()` to bind against, and `presentation()` to decide HOW to render
 // it (embedded page / modal dialog / standalone window). The routing
-// decision itself stays in the ViewModel layer (see AppCore::create_module_vm
-// + ModuleContext).
+// decision itself stays in the ViewModel layer (see ModuleContext::navigate).
 //
 // Presentation is the industry-standard "how does this route appear"
 // concept (React Navigation `presentation`, Vue Router `meta`, Flutter
@@ -40,7 +39,7 @@ enum class Presentation : unsigned char {
     Window = 2,
 };
 
-/// Options for a NavigatorHost::Push call. Kept as a struct so future
+/// Options for a ModuleContext::navigate call. Kept as a struct so future
 /// per-navigation knobs (animation, clear-stack, deep-link) extend without
 /// signature churn — same pattern as React Navigation `options` / Vue `meta`.
 struct NavOptions {

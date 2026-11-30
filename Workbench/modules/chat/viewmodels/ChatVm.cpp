@@ -5,8 +5,8 @@
 namespace wb::chat {
 
 // ── Publisher ────────────────────────────────────────────────────────────
-ChatPublisherVm::ChatPublisherVm(wb::i18n::Context context, aria::runtime::EventBus& bus)
-    : BaseVm(std::move(context)), bus_(bus),
+ChatPublisherVm::ChatPublisherVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::runtime::EventBus& bus)
+    : locale_(std::move(locale)), bus_(bus),
       send(
           [this] {
               auto u = user.get();
@@ -21,7 +21,7 @@ ChatPublisherVm::ChatPublisherVm(wb::i18n::Context context, aria::runtime::Event
 {}
 
 // ── Subscriber ───────────────────────────────────────────────────────────
-ChatSubscriberVm::ChatSubscriberVm(wb::i18n::Context context, aria::runtime::EventBus& bus) : BaseVm(std::move(context)), bus_(bus) {
+ChatSubscriberVm::ChatSubscriberVm(aria::runtime::EventBus& bus) : bus_(bus) {
     bag() += bus_.subscribe<ChatMessage>([this](const ChatMessage& m) {
         if (!is_active().get()) return;
         messages.push_back(std::make_shared<ChatMessage>(m));
@@ -58,12 +58,12 @@ ChatSubscriberVm::ChatSubscriberVm(wb::i18n::Context context, aria::runtime::Eve
 }
 
 // ── Composite VM: activate cascades to children ──────────────────────────────
-ChatVm::ChatVm(wb::i18n::Context context, aria::runtime::EventBus& bus)
-    : BaseVm(std::move(context)), publisher(std::make_shared<ChatPublisherVm>(i18n_context(), bus)),
-      subscriber(std::make_shared<ChatSubscriberVm>(i18n_context(), bus))
+ChatVm::ChatVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::runtime::EventBus& bus)
+    : locale_(std::move(locale)), publisher(std::make_shared<ChatPublisherVm>(locale_, bus)),
+      subscriber(std::make_shared<ChatSubscriberVm>(bus))
 {
-    text(title, "title");
-    text(desc, "desc");
+    texts_.text(title, "title");
+    texts_.text(desc, "desc");
     add_child(publisher);
     add_child(subscriber);
 }

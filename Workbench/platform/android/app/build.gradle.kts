@@ -1,7 +1,9 @@
 // app — Workbench Android app module (Kotlin/Compose + JNI bridge).
 //
-// Links the NDK cross-built core static libs (scripts/gen-android.sh stage 1)
-// via src/main/cpp/CMakeLists.txt. Paths are passed from the command line:
+// Links the NDK cross-built core static libs staged by
+// `python scripts/build.py --platform android` (build/platforms/android) via
+// src/main/cpp/CMakeLists.txt. `--apk` then runs this project under the same
+// SDK lease:
 //   ./gradlew assembleDebug -PwbNativeRoot=<AriaTools repo root>
 plugins {
     id("com.android.application")
@@ -11,7 +13,7 @@ plugins {
 val dependencyVersions = rootProject.extra["androidDependencyVersions"] as Map<*, *>
 fun dependencyVersion(name: String) = (dependencyVersions[name] ?: error("Missing Android dependency version: $name")).toString()
 
-// AriaTools repository root (contains Workbench/ and build/deps/aria).
+// AriaTools repository root (contains Workbench/ and build/platforms/android).
 val wbNativeRoot: String = providers.gradleProperty("wbNativeRoot")
     .orElse("../../..")   // app → platform/android → Workbench → AriaTools root
     .get()
@@ -26,8 +28,8 @@ android {
         applicationId = "com.dqsjqian.ariatools"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.2.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

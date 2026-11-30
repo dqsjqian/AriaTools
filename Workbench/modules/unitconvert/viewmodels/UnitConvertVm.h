@@ -17,7 +17,8 @@
 
 #include "aria/aria.hpp"
 #include "aria/command.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 
 #include <string>
 
@@ -25,16 +26,18 @@ namespace wb::unitconvert {
 
 enum class Category { Temperature, Length, Weight };
 
-class UnitConvertVm final : public wb::core::BaseVm {
+class UnitConvertVm final : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
-    UnitConvertVm(wb::i18n::Context context) : BaseVm(std::move(context)) {
-        text(title, "title");
-        text(desc, "desc");
-        text(catTemperatureLabel, "cat_temperature");
-        text(catLengthLabel, "cat_length");
-        text(catWeightLabel, "cat_weight");
-        text(inputLabel, "input");
-        text(equalsLabel, "equals");
+    explicit UnitConvertVm(std::shared_ptr<aria::i18n::LocaleContext> locale) : locale_(std::move(locale)) {
+        texts_.text(title, "title");
+        texts_.text(desc, "desc");
+        texts_.text(catTemperatureLabel, "cat_temperature");
+        texts_.text(catLengthLabel, "cat_length");
+        texts_.text(catWeightLabel, "cat_weight");
+        texts_.text(inputLabel, "input");
+        texts_.text(equalsLabel, "equals");
     }
 
     aria::Property<std::string> title;
@@ -83,6 +86,11 @@ public:
         }
         return 0.0;
     }};
+
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
+
+private:
+    aria::i18n::TextBindings texts_{locale_, "unitconvert"};  // last
 };
 
 }  // namespace wb::unitconvert

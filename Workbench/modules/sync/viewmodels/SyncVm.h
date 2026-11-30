@@ -2,19 +2,22 @@
 //
 // SyncVm — data sync center: manages remote repository configuration (data directory/remote/branch/account/Token/auto-sync/
 // encryption scope), and provides sync/pull/push actions plus a status log. Configuration and actions both belong to the "sync" feature,
-// so they are kept together. Text goes through the i18n facade.
+// so they are kept together. Text is bound through the injected aria::i18n locale.
 //
 #include "aria/aria.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 #include "infra/sync/ISyncService.h"
 #include "infra/settings/ISettingsService.h"
 #include "infra/secret/ISecretStore.h"
 
 namespace wb::sync {
 
-class SyncVm final : public wb::core::BaseVm {
+class SyncVm final : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
-    SyncVm(wb::i18n::Context context, wb::services::ISyncService& sync,
+    SyncVm(std::shared_ptr<aria::i18n::LocaleContext> locale, wb::services::ISyncService& sync,
            wb::services::ISettingsService& settings,
            wb::services::ISecretStore& secrets);
 
@@ -62,6 +65,8 @@ private:
     void save_config_();
     void append_log_(const std::string& line);
     std::string token_() const;
+
+    aria::i18n::TextBindings texts_{locale_, "sync"};  // last
 };
 
 }  // namespace wb::sync

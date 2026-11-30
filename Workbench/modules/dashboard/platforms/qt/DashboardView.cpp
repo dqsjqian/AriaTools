@@ -117,7 +117,7 @@ DashboardView::DashboardView(DashboardVm& vm, aria::binding::BindingEngine& be)
     render_mount(vm.mountedVm.get());
 
     // Navigation (modal/window) rendering — independent of the mount area.
-    auto& navCurrent = vm.navigator().current();
+    auto& navCurrent = vm.navigator().current;
     auto render_nav = [this, &vm, &be](const std::shared_ptr<aria::binding::ViewModel>& current) {
         // Re-rendering (navigation changed): tear down any live modal/window
         // WITHOUT popping the stack — they are being replaced, not closed by

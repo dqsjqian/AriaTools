@@ -2,19 +2,22 @@
 //
 // CalendarVm — Calendar view model. Only maintains page reactive state and Commands;
 // month-grid layout / subscription fetching is fully delegated to CalendarModel; View only binds the VM.
-// Text is bound via the global wb::i18n facade (no need to inherit an i18n base class or inject II18nService).
+// Text is bound through an explicitly injected aria::i18n locale (TextBindings).
 //
 #include "aria/aria.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 #include "models/CalendarModel.h"
 
 #include <memory>
 
 namespace wb::calendar {
 
-class CalendarVm final : public wb::core::BaseVm {
+class CalendarVm final : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
-    explicit CalendarVm(wb::i18n::Context context, std::shared_ptr<CalendarModel> model);
+    explicit CalendarVm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_ptr<CalendarModel> model);
 
     // Month data (forwarded from Model, for View binding).
     aria::ObservableList<DayCell>&      days;
@@ -55,6 +58,7 @@ private:
     void refresh_month_title_();
 
     std::shared_ptr<CalendarModel> model_;
+    aria::i18n::TextBindings texts_{locale_, "calendar"};  // last
 };
 
 }  // namespace wb::calendar

@@ -2,7 +2,6 @@
 #import "CalendarView.h"
 
 #include "viewmodels/CalendarVm.h"
-#include "infra/i18n/I18n.h"
 
 #include "aria/binding/binding_engine.hpp"
 #include "aria/adapters/uikit/UIKitAdapter.hpp"

@@ -1,10 +1,11 @@
 #pragma once
 
 #include "models/LabTask.h"
-#include "module_api/BaseVm.h"
 
 #include "aria/command.hpp"
 #include "aria/derived/filtered_list.hpp"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 #include "aria/observable_list.hpp"
 #include "aria/reactive/inspector.hpp"
 #include "aria/selection.hpp"
@@ -15,9 +16,9 @@
 
 namespace wb::frameworklab {
 
-class FrameworkLabVm final : public wb::core::BaseVm {
+class FrameworkLabVm final : public aria::binding::ViewModel {
 public:
-    FrameworkLabVm(wb::i18n::Context context);
+    explicit FrameworkLabVm(std::shared_ptr<aria::i18n::LocaleContext> locale);
 
     aria::Property<std::string> title;
     aria::Property<std::string> desc;
@@ -66,6 +67,7 @@ public:
 private:
     void refresh_graph();
     aria::Subscription tasksSub_;
+    aria::i18n::TextBindings texts_;  // last: released before the bound properties
 };
 
 }  // namespace wb::frameworklab

@@ -6,11 +6,11 @@ AriaTools' original code is MIT-licensed; see [LICENSE](LICENSE). Dependencies r
 
 | Component | Reviewed selection | Use | License and source |
 |---|---|---|---|
-| Aria | 3.1.1 | Application runtime and adapters | MIT; selected checkout's `LICENSE`, [upstream](https://github.com/dqsjqian/Aria) |
+| Aria | 3.4.0 | Application runtime and adapters | MIT; selected checkout's `LICENSE`, [upstream](https://github.com/dqsjqian/Aria) |
 | nlohmann/json | 3.12.0 | Native application data and HTTP serialization | MIT; `LICENSE.MIT` plus all header SPDX copyright notices, [upstream](https://github.com/nlohmann/json/tree/v3.12.0) |
-| Mira | 1.0.0 | Web HTTP/1 transport through Aria | MIT; [upstream license](https://github.com/dqsjqian/Mira/blob/v1.0.0/LICENSE) and [third-party notices](https://github.com/dqsjqian/Mira/blob/v1.0.0/THIRD_PARTY_NOTICES.md) |
+| Mira | 1.3.0 | Web HTTP/1 transport through Aria | MIT; [upstream license](https://github.com/dqsjqian/Mira/blob/v1.3.0/LICENSE) and [third-party notices](https://github.com/dqsjqian/Mira/blob/v1.3.0/THIRD_PARTY_NOTICES.md) |
 | Qt 6 Core/Gui/Widgets | Installed SDK selected by CMake | Qt desktop shell | The selected Qt distribution's LGPL/GPL/commercial terms and bundled notices apply; [Qt licensing](https://doc.qt.io/qt-6/licensing.html) |
-| OpenSSL | 4.0.3 in dependency selection | Optional TLS dependency; the current Workbench Web target disables TLS | Apache-2.0; [upstream](https://github.com/openssl/openssl/tree/openssl-4.0.3) |
+| OpenSSL | 4.1.0 in dependency selection | Optional TLS dependency; the current Workbench Web target disables TLS | Apache-2.0; [upstream](https://github.com/openssl/openssl/tree/openssl-4.1.0) |
 | doctest | 2.5.3 | Framework tests, not the application runtime | MIT, with embedded Boost-1.0 portions; [upstream](https://github.com/doctest/doctest/tree/v2.5.3) |
 
 The JSON headers include notices for Niels Lohmann, Evan Nemerson, Florian Loitsch, Björn Hoehrmann, and The Abseil Authors. Android packaging extracts every SPDX copyright and license line from the actual selected headers rather than retaining only the top-level author.

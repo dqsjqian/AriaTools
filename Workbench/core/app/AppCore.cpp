@@ -1,27 +1,14 @@
 #include "app/AppCore.h"
 #include "app/ModulesManifest.h"
 
+#include <stdexcept>
+
 namespace wb::core {
 
 AppCore::AppCore(std::string i18nBaseDir, std::string initialLang)
     : hub_(std::move(i18nBaseDir), std::move(initialLang)),
-      ctx_(hub_),
-      navigator_(std::make_shared<wb::module_api::NavigatorHost>(ctx_)),
-      mounts_(std::make_shared<wb::module_api::MountRegistry>(ctx_)),
-      pages_(ctx_)
+      ctx_(hub_)
 {
-    // Cross-module navigation: business VMs resolve other modules' VMs
-    // through ModuleContext. The factory creates fresh instances so pushed
-    // pages are independent of the main-tab module VMs.
-    ctx_.set_vm_factory(
-        [this](const std::string& id) { return create_module_vm(id); });
-    // Primary-VM resolver for extension points: providers mount the module's
-    // main-tab instance so mounted UI shares state with the tab (Android
-    // side-channel command routing then needs no mount-aware dispatch).
-    ctx_.set_primary_vm([this](const std::string& id) { return pages_.get(id); });
-    ctx_.set_navigator(navigator_);
-    ctx_.set_mounts(mounts_);
-
     // load_modules() is called by the platform shell AFTER set_ui_executor /
     // set_timer. Doing it here would trip AsyncCommand's graph thread-affinity
     // check on any module that creates an AsyncCommand (e.g. login).
@@ -29,43 +16,52 @@ AppCore::AppCore(std::string i18nBaseDir, std::string initialLang)
 
 std::shared_ptr<aria::binding::ViewModel>
 AppCore::create_module_vm(const std::string& moduleId) {
-    return pages_.create(moduleId);
+    return ctx_.views().create(moduleId);
 }
 
 void AppCore::load_modules() {
+    // Each step stages its handles locally: a throwing step releases its own
+    // partial work, and the lifecycle releases the earlier steps in reverse.
     lifecycle_.start({
         [this] {
-            try { wb::app::populate_modules(registry_); }
-            catch (...) { registry_.clear(); throw; }
-            return aria::Subscription([this] { registry_.clear(); });
+            aria::SubscriptionBag handles;
+            for (auto& module : wb::app::manifest_modules()) {
+                if (!module) throw std::invalid_argument("null Workbench module");
+                aria::app::ModuleDescriptor descriptor{module->id(), module->order()};
+                handles += modules_.add(std::move(descriptor), std::move(module));
+            }
+            module_handles_ = std::move(handles);
+            return aria::Subscription([this] { module_handles_.clear(); });
         },
         [this] {
-            try {
-                for (const auto& module : registry_.ordered()) {
-                    page_registrations_ += pages_.add(module->id(),
-                        [module](wb::module_api::ModuleContext& context) {
-                            return module->create_view_model(context);
-                        });
-                }
-            } catch (...) { page_registrations_.clear(); throw; }
+            aria::SubscriptionBag handles;
+            for (const auto& module : modules_.ordered()) {
+                handles += ctx_.views().add(module->id(),
+                    [module](wb::module_api::ModuleContext& context) {
+                        return module->create_view_model(context);
+                    });
+            }
+            page_factories_ = std::move(handles);
             return aria::Subscription([this] {
-                page_registrations_.clear();
-                pages_.clear_cache();
+                page_factories_.clear();
+                ctx_.views().clear_cache();
             });
         },
         [this] {
-            try {
-                for (const auto& module : registry_.ordered()) module->register_navigation(*navigator_);
-                for (const auto& module : registry_.ordered()) module->register_mounts(*mounts_);
-            } catch (...) { navigator_->clear(); mounts_->clear(); throw; }
-            return aria::Subscription([this] { navigator_->clear(); mounts_->clear(); });
+            aria::SubscriptionBag handles;
+            for (const auto& module : modules_.ordered()) module->contribute(ctx_, handles);
+            contributions_ = std::move(handles);
+            return aria::Subscription([this] {
+                ctx_.navigator().clear();
+                contributions_.clear();
+            });
         },
         [this] {
-            try {
-                for (const auto& module : registry_.ordered()) {
-                    entries_.push_back({module->id(), module->nav_key(), pages_.get(module->id())});
-                }
-            } catch (...) { entries_.clear(); pages_.clear_cache(); throw; }
+            std::vector<ModuleEntry> entries;
+            for (const auto& module : modules_.ordered()) {
+                entries.push_back({module->id(), module->nav_key(), ctx_.views().get(module->id())});
+            }
+            entries_ = std::move(entries);
             return aria::Subscription([this] { entries_.clear(); });
         },
     });

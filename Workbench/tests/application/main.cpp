@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
     fs::copy(argv[1], resources, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
 
     // Every shipped XML file is parsed, including keys not used at startup.
-    auto locale = wb::i18n::make_context(resources.string());
+    auto locale = wb::infra::make_locale(resources.string());
     std::size_t resources_checked = 0;
     for (const auto& entry : fs::recursive_directory_iterator(resources)) {
         if (!entry.is_regular_file() || entry.path().extension() != ".xml") continue;
@@ -56,7 +56,7 @@ int main(int argc, char** argv) {
         try { core.load_modules(); } catch (const std::runtime_error&) { threw = true; }
         check(threw, "malformed resource fails startup with a diagnostic");
         check(core.modules().empty(), "failed startup rolls back page entries");
-        check(!core.mounts().provided("dashboard.content"), "failed startup revokes slot contributions");
+        check(!core.context().mounts().provided("dashboard.content"), "failed startup revokes slot contributions");
         check(!core.create_module_vm("cart"), "failed startup revokes page factories");
         std::ofstream(broken_xml) << original;
         check(core.i18n().reload().has_value(), "repaired resources reload");
@@ -70,9 +70,9 @@ int main(int argc, char** argv) {
         check(core.create_module_vm("cart") != cart, "fresh navigation VM stays independent of primary cache");
         core.load_modules();
         check(primary<wb::cart::CartVm>(core, "cart") == cart, "repeated startup preserves primary state");
-        core.mounts().SetEnabled("dashboard.content", false);
+        core.context().mounts().set_enabled("dashboard.content", false);
         check(dashboard->mountedVm.get() == nullptr, "external slot disable refreshes host automatically");
-        core.mounts().SetEnabled("dashboard.content", true);
+        core.context().mounts().set_enabled("dashboard.content", true);
         check(dashboard->mountedVm.get() == cart, "external slot enable restores primary VM");
         const auto chinese = dashboard->welcome.get();
         core.i18n().set_language("en");

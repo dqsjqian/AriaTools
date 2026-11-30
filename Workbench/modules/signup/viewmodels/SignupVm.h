@@ -12,15 +12,19 @@
 #include "aria/aria.hpp"
 #include "aria/binding/form.hpp"
 #include "aria/command.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 
 #include <string>
 
 namespace wb::signup {
 
-class SignupVm final : public wb::core::BaseVm {
+class SignupVm final : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
-    SignupVm(wb::i18n::Context context);
+    explicit SignupVm(std::shared_ptr<aria::i18n::LocaleContext> locale);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
     ~SignupVm();
 
     aria::Property<std::string> title;
@@ -42,6 +46,8 @@ private:
     /// message is resolved against the current UI language. Per-field rules
     /// use localized_rule (lazy evaluation) and need no rebuild.
     void wire_form_();
+
+    aria::i18n::TextBindings texts_{locale_, "signup"};  // last
 };
 
 }  // namespace wb::signup

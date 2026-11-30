@@ -1,6 +1,8 @@
 # ============================================================================
-#  wb_module_api — module contract library. The only cross-cutting dependency for modules (besides wb_platform + aria).
-#  Contains: IModule / ModuleContext / ModuleRegistry / AppEvents / LocalizedVm.
+#  wb_module_api — module contract (header-only INTERFACE library). The only
+#  cross-cutting dependency for modules (besides wb_infra + aria).
+#  Contains: IModule / ModuleContext / NavigationEntryVm / payload contracts /
+#  AppEvents / capability interfaces. Registries come from aria::app.
 # ============================================================================
 
 # Navigation and mount contracts expose JSON even without Aria's HTTP adapter.
@@ -22,21 +24,17 @@ if(WORKBENCH_TARGET_ANDROID)
         VERBATIM)
 endif()
 
-add_library(wb_module_api STATIC
-    ModuleRegistry.cpp
-)
+add_library(wb_module_api INTERFACE)
 
-target_include_directories(wb_module_api PUBLIC
+target_include_directories(wb_module_api INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/..   # include like "module_api/IModule.h"
-    
 )
 
-target_link_libraries(wb_module_api PUBLIC
+target_link_libraries(wb_module_api INTERFACE
     wb_infra
     aria::binding
     aria::app
     aria::core
-
     nlohmann_json::nlohmann_json)
 
-target_compile_features(wb_module_api PUBLIC cxx_std_23)
+target_compile_features(wb_module_api INTERFACE cxx_std_23)

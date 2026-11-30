@@ -349,6 +349,240 @@ class BuildEntryTests(unittest.TestCase):
             self.assertEqual(build.main([]), 2)
             run.assert_not_called()
 
+    # ── Workbench actions and toolchain environments (former platform scripts) ──
+
+    def test_workbench_actions_plan_their_launch_steps(self):
+        self.layout("tools")
+        probe = self.plan("probe", "--platform", "qt", host="Darwin")
+        self.assertEqual(probe[-1][:2], ["@launch", "qt"])
+        self.assertEqual(probe[-1][-2:], ["Release", "--probe"])
+        run = self.plan("run", "--platform", "web")
+        self.assertEqual(run[-1][:2], ["@launch", "web"])
+        self.assertEqual(run[-2][1], "--build")
+        opened = self.plan("open", "--platform", "ios", host="Darwin")
+        directory = Path(opened[0][opened[0].index("-B") + 1])
+        self.assertEqual(opened[1:], [["open", str(directory / "workbench.xcodeproj")]])
+
+    def test_workbench_actions_are_validated(self):
+        self.layout("tools")
+        with mock.patch.dict(build.os.environ, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "probe supports"):
+                self.plan("probe", "--platform", "ios", host="Darwin")
+            with self.assertRaisesRegex(ValueError, "iphoneos"):
+                self.plan("run", "--platform", "ios", host="Darwin")
+            with self.assertRaisesRegex(ValueError, "signing team"):
+                self.plan("run", "--platform", "ios", "--ios-sdk", "iphoneos", host="Darwin")
+            with self.assertRaisesRegex(ValueError, "--apk"):
+                self.plan("--apk", "--platform", "qt")
+
+    def test_actions_belong_to_the_workbench(self):
+        self.layout("aria")
+        with self.assertRaisesRegex(ValueError, "Workbench action"):
+            self.plan("run")
+
+    def test_ios_device_build_signs_and_installs(self):
+        self.layout("tools")
+        commands = self.plan("run", "--platform", "ios", "--ios-sdk", "iphoneos", "--ios-team", "TEAM123",
+                             "--ios-device", "DEVICE", host="Darwin")
+        self.assertIn("-DWB_IOS_DEV_TEAM=TEAM123", commands[0])
+        self.assertEqual(commands[1][-3:], ["--", "-allowProvisioningUpdates", "DEVELOPMENT_TEAM=TEAM123"])
+        self.assertEqual(commands[-1][0], "@ios-install")
+        self.assertEqual(commands[-1][-2:], ["Release", "DEVICE"])
+        simulator = self.plan("--platform", "ios", "--ios-team", "TEAM123", host="Darwin")
+        self.assertFalse(any("WB_IOS_DEV_TEAM" in argument for argument in simulator[0]))
+
+    def test_android_build_stages_gradle_input_and_packages_apk(self):
+        self.layout("tools")
+        project = self.root / "Workbench/platform/android"
+        project.mkdir(parents=True)
+        (project / "gradlew").write_text("", encoding="utf-8")
+        sdk = self.root / "sdk"
+        tools = sdk / "cmake/3.22.1/bin"
+        tools.mkdir(parents=True)
+        for name in ("cmake", "ninja"):
+            (tools / name).write_text("", encoding="utf-8")
+        versions = {"ndk": "30.0.1", "cmake": "3.22.1"}
+        with mock.patch.object(build, "android_toolchain", side_effect=lambda root, field: versions[field]), \
+             mock.patch.dict(build.os.environ, {}, clear=True):
+            commands = self.plan("--platform", "android", "--android-sdk", str(sdk), "--apk")
+        configure = commands[0]
+        self.assertEqual(configure[0], str(tools / "cmake"))
+        self.assertEqual(Path(configure[configure.index("-B") + 1]), (self.root / "build/platforms/android").resolve())
+        self.assertIn(f"-DCMAKE_TOOLCHAIN_FILE={sdk / 'ndk/30.0.1'}/build/cmake/android.toolchain.cmake", configure)
+        self.assertIn(f"-DCMAKE_MAKE_PROGRAM={tools / 'ninja'}", configure)
+        self.assertEqual(commands[1][:2], [str(tools / "cmake"), "--build"])
+        self.assertEqual(commands[2][0], "@stage-android")
+        self.assertEqual(commands[3][-2:], [str(self.root / "scripts/ci/android_dependencies.py"), "resolve"])
+        self.assertEqual(commands[4][:4], [str(project / "gradlew"), "-p", str(project), "assembleDebug"])
+        self.assertIn(f"-PwbNativeRoot={self.root}", commands[4])
+        with self.assertRaisesRegex(ValueError, "--build-dir"):
+            self.plan("--platform", "android", "--ndk", "ndk", "--apk", "--build-dir", str(self.root / "other"))
+        with self.assertRaisesRegex(ValueError, "arm64-v8a"):
+            self.plan("--platform", "android", "--ndk", "ndk", "--apk", "--arch", "x86_64")
+        native = self.plan("--platform", "android", "--ndk", "ndk")
+        self.assertEqual(native[-1][0], "@stage-android")
+
+    def test_stage_android_collects_archives_and_requires_json_headers(self):
+        directory = self.root / "android"
+        for relative in ("core/app/libwb_core_app.a", "modules/cart/libwb_module_cart.a",
+                         "CMakeFiles/x/libwb_ignored.a", "libaria_core.a"):
+            (directory / relative).parent.mkdir(parents=True, exist_ok=True)
+            (directory / relative).write_text(relative, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "JSON headers"):
+            build.stage_android(directory)
+        (directory / "include/nlohmann").mkdir(parents=True)
+        (directory / "include/nlohmann/json.hpp").write_text("", encoding="utf-8")
+        build.stage_android(directory)
+        build.stage_android(directory)  # lib/ itself is never re-collected
+        self.assertEqual(sorted(path.name for path in (directory / "lib").iterdir()),
+                         ["libwb_core_app.a", "libwb_module_cart.a"])
+
+    def test_clean_removes_only_build_trees(self):
+        self.layout("tools")
+        commands = self.plan("clean", "--platform", "web")
+        self.assertEqual(commands[0][0], "@clean")
+        target = Path(commands[0][1])
+        (target / "nested").mkdir(parents=True)
+        build.clean(commands[0][1:], root=self.root)
+        self.assertFalse(target.exists())
+        for protected in (self.root / "Workbench", self.root / "build", self.root):
+            with self.subTest(path=protected), self.assertRaisesRegex(ValueError, "Refusing"):
+                build.clean([str(protected)], root=self.root)
+            self.assertTrue(protected.exists())
+        external = Path(self.temp.name) / "external build"
+        external.mkdir()
+        (external / "CMakeCache.txt").write_text("", encoding="utf-8")
+        build.clean([str(external)], root=self.root)
+        self.assertFalse(external.exists())
+        android = self.plan("clean", "--platform", "android")
+        self.assertEqual([Path(path).name for path in android[0][1:]], ["android", "build", ".cxx"])
+
+    def test_executables_are_found_in_each_layout(self):
+        directory = self.root / "out"
+        web = directory / "bin/Release/workbench_web.exe"
+        web.parent.mkdir(parents=True)
+        web.write_text("", encoding="utf-8")
+        self.assertEqual(build.executable("web", directory, "Release", host="Windows"), web)
+        bundle = directory / "platform/qt/workbench.app"
+        (bundle / "Contents/MacOS").mkdir(parents=True)
+        (bundle / "Contents/MacOS/workbench").write_text("", encoding="utf-8")
+        self.assertEqual(build.executable("qt", directory, "Release", host="Darwin"),
+                         bundle / "Contents/MacOS/workbench")
+        self.assertEqual(build.executable("qt", directory, "Release", host="Darwin", bundle=True), bundle)
+        with self.assertRaisesRegex(ValueError, "not found"):
+            build.executable("qt", directory, "Release", host="Linux")
+        (directory / "platform/qt/workbench").write_text("", encoding="utf-8")
+        self.assertEqual(build.executable("qt", directory, "Release", host="Linux"), directory / "platform/qt/workbench")
+
+    def test_qt_probe_is_offscreen_and_mac_run_opens_the_bundle(self):
+        directory = self.root / "out"
+        binary = directory / "platform/qt/workbench.app/Contents/MacOS/workbench"
+        binary.parent.mkdir(parents=True)
+        binary.write_text("", encoding="utf-8")
+        run = mock.Mock()
+        build.launch("qt", directory, "Release", ["--probe"], {"PATH": "p"}, host="Darwin", run=run)
+        self.assertEqual(run.call_args.args[0], [str(binary), "--probe"])
+        self.assertEqual(run.call_args.kwargs["env"]["QT_QPA_PLATFORM"], "offscreen")
+        build.launch("qt", directory, "Release", [], {"PATH": "p"}, host="Darwin", run=run)
+        self.assertEqual(run.call_args.args[0], ["open", str(directory / "platform/qt/workbench.app")])
+
+    def test_devicectl_selection_install_and_launch(self):
+        listing = ("Name   Hostname      Identifier                             State      Model\n"
+                   "Phone  phone.local   12345678-ABCD-ABCD-ABCD-1234567890AB   connected  iPhone   physical\n"
+                   "Sim    -             708275A3-9904-4BFE-B86A-CA7F1236C327   shutdown   iPhone   simulated\n")
+        self.assertEqual(build.connected_device(listing), "12345678-ABCD-ABCD-ABCD-1234567890AB")
+        self.assertIsNone(build.connected_device("Old  -  00008120-001474580AA0C01E  unavailable  iPhone  physical"))
+        (self.root / "ios/Debug-iphoneos/workbench.app").mkdir(parents=True)
+        run = mock.Mock(side_effect=[mock.Mock(stdout=listing), mock.Mock(returncode=0), mock.Mock(returncode=0)])
+        build.ios_install(self.root / "ios", "Debug", "", {}, run=run)
+        calls = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(calls[1][:5], ["xcrun", "devicectl", "device", "install", "app"])
+        self.assertEqual(calls[2][-1], build.IOS_BUNDLE_ID)
+        quiet = mock.Mock(return_value=mock.Mock(stdout=""))
+        self.assertIsNone(build.ios_install(self.root / "ios", "Debug", "", {}, run=quiet))
+        quiet.assert_called_once()
+
+    def test_xcode_environment_falls_back_to_an_installed_xcode(self):
+        developer = self.root / "Xcode.app/Contents/Developer"
+        developer.mkdir(parents=True)
+        run = mock.Mock(side_effect=lambda command, env, **_: mock.Mock(returncode=0 if env.get("DEVELOPER_DIR") else 1))
+        env = build.xcode_environment({}, run=run, candidates=(str(self.root / "Missing.app"), str(self.root / "Xcode.app")))
+        self.assertEqual(env["DEVELOPER_DIR"], str(developer))
+        with self.assertRaisesRegex(ValueError, "Full Xcode"):
+            build.xcode_environment({}, run=mock.Mock(return_value=mock.Mock(returncode=1)), candidates=())
+
+    def test_msvc_environment_discovers_visual_studio_and_windows_sdk(self):
+        vs = self.root / "VS"
+        for version in ("14.40.1", "14.50.2"):
+            (vs / "VC/Tools/MSVC" / version / "bin/Hostx64/x64").mkdir(parents=True)
+        kits = self.root / "Kits"
+        for version in ("10.0.22621.0", "10.0.26100.0", "wdf"):
+            (kits / "Include" / version).mkdir(parents=True)
+        prepared, details = build.msvc_environment({"Path": "a", "PATH": "b", "VSINSTALLDIR": str(vs)}, kits=kits)
+        self.assertEqual((details["msvc"], details["windows_sdk"]), ("14.50.2", "10.0.26100.0"))
+        self.assertEqual([key for key in prepared if key.upper() == "PATH"], ["PATH"])
+        parts = prepared["PATH"].split(os.pathsep)
+        self.assertEqual(parts[0], str(vs / "VC/Tools/MSVC/14.50.2/bin/Hostx64/x64"))
+        self.assertEqual(parts[-1], "b")
+        self.assertIn(str(kits / "Include/10.0.26100.0/ucrt"), prepared["INCLUDE"].split(os.pathsep))
+        self.assertIn(str(kits / "Lib/10.0.26100.0/um/x64"), prepared["LIB"].split(os.pathsep))
+        programs = self.root / "Program Files"
+        installer = programs / "Microsoft Visual Studio/Installer"
+        installer.mkdir(parents=True)
+        (installer / "vswhere.exe").write_text("", encoding="utf-8")
+        run = mock.Mock(side_effect=[mock.Mock(stdout=f"{vs}\n"), mock.Mock(stdout="18.0.11205\n")])
+        self.assertEqual(build.visual_studio({"ProgramFiles": str(programs), "PATH": ""}, run=run), (vs, 18))
+        missing = build.msvc_environment({"PATH": ""}, run=mock.Mock(return_value=mock.Mock(stdout="")))
+        self.assertIsNone(missing[0])
+
+    def test_windows_environment_merges_path_and_bootstraps_msvc_for_ninja(self):
+        self.layout("tools")
+        qt = ["--qt-prefix", str(self.root / "Qt")]
+        ninja = build.arguments(["--generator", "Ninja", "--toolchain", "msvc", *qt])
+        commands = build.plan(ninja, self.root, "Windows")
+        env = {"Path": "x", "PATH": "y", "INCLUDE": r"C:\msys64\ucrt64\include", "CPATH": "kept"}
+        prepared = {"PATH": "msvc"}
+        details = {"msvc": "14", "windows_sdk": "10", "visual_studio": "VS"}
+        with mock.patch.object(build, "msvc_environment", return_value=(prepared, details)) as discover, \
+             mock.patch.object(build.shutil, "which", return_value=None):
+            self.assertIs(build.prepare_environment(ninja, commands, env, host="Windows"), prepared)
+        passed = discover.call_args.args[0]
+        self.assertEqual(([key for key in passed if key.upper() == "PATH"], passed["PATH"]), (["PATH"], "y"))
+        self.assertNotIn("INCLUDE", passed)
+        self.assertEqual(passed["CPATH"], "kept")
+        visual_studio = build.arguments(["--toolchain", "msvc", *qt])
+        with mock.patch.object(build, "msvc_environment") as discover:
+            build.prepare_environment(visual_studio, build.plan(visual_studio, self.root, "Windows"), env, host="Windows")
+        discover.assert_not_called()
+        with mock.patch.object(build, "msvc_environment", return_value=(None, "missing")), \
+             mock.patch.object(build.shutil, "which", return_value=None), \
+             self.assertRaisesRegex(ValueError, "developer shell"):
+            build.prepare_environment(ninja, commands, env, host="Windows")
+
+    def test_windows_qt_prefers_the_newest_msvc_kit(self):
+        for version, kit in (("6.8.3", "msvc2022_64"), ("6.10.3", "msvc2019_64"), ("6.11.0", "mingw_64")):
+            config = self.root / "Qt" / version / kit / "lib/cmake/Qt6"
+            config.mkdir(parents=True)
+            (config / "Qt6Config.cmake").write_text("", encoding="utf-8")
+        self.assertEqual(build.windows_qt({}, roots=[self.root / "missing", self.root / "Qt"]),
+                         self.root / "Qt/6.10.3/msvc2019_64")
+
+    def test_cache_checks_accept_sdk_cmake_and_skip_internal_steps(self):
+        directory = self.root / "cache"
+        directory.mkdir()
+        (directory / "CMakeCache.txt").write_text("CMAKE_BUILD_TYPE:STRING=Release\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "CMAKE_BUILD_TYPE"):
+            build.validate_cache([str(self.root / "sdk/cmake"), "-S", str(self.root), "-B", str(directory),
+                                  "-DCMAKE_BUILD_TYPE=Debug"], env={})
+        build.validate_cache(["@stage-android", str(directory)], env={})
+
+    def test_internal_steps_are_dispatched_and_unknown_steps_rejected(self):
+        with mock.patch.object(build, "stage_android") as stage:
+            build.run_step(["@stage-android", "native"], {})
+        stage.assert_called_once_with(Path("native"))
+        with self.assertRaisesRegex(ValueError, "Unknown build step"):
+            build.run_step(["@unknown"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

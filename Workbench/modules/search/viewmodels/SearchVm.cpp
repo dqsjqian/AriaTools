@@ -2,12 +2,12 @@
 
 namespace wb::search {
 
-SearchVm::SearchVm(wb::i18n::Context context, aria::IDelayedScheduler& timer)
-    : BaseVm(std::move(context)) {
-    text(title, "title");
-    text(desc, "desc");
-    text(placeholder, "placeholder");
-    text(searchesLabel, "searches");
+SearchVm::SearchVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::IDelayedScheduler& timer)
+    : locale_(std::move(locale)) {
+    texts_.text(title, "title");
+    texts_.text(desc, "desc");
+    texts_.text(placeholder, "placeholder");
+    texts_.text(searchesLabel, "searches");
 
     debounced = aria::debounce(query, std::chrono::milliseconds(300), timer);
     distinct  = aria::distinct_until_changed(*debounced);

@@ -4,10 +4,10 @@
 #  Architecture:
 #    shared Aria SDK    ForgeDeps workspace build/aria/<target>
 #    core/utils         wb_utils      pure functions + platform macros
-#    core/infra         wb_infra      stable services (i18n/storage/secret/crypto/settings/sync/log)
+#    core/infra         wb_infra      stable services (locale/storage/secret/crypto/settings/sync/log)
 #                                     + DI container + EventBus
-#    core/module_api    wb_module_api module contract (IModule/Context/Registry/BaseVm/AppEvents)
-#    core/app           wb_core_app   assembly layer (iterates module registry + ModulesManifest)
+#    core/module_api    wb_module_api header-only module contract (IModule/ModuleContext/AppEvents)
+#    core/app           wb_core_app   assembly layer (aria::app registries + ModulesManifest)
 #    modules/<mod>      wb_module_<m> one module per lib (models/services/viewmodels/module/platforms/assets/tests)
 #    platform/qt|ios    thin per-platform shells (entry + shell + support)
 #
@@ -21,8 +21,8 @@
 #                                   the .a archives produced here.
 # ============================================================================
 cmake_minimum_required(VERSION 3.21)
-project(workbench VERSION 1.1.0 LANGUAGES CXX)
-set(WB_BUILD_NUMBER 2)
+project(workbench VERSION 1.2.0 LANGUAGES CXX)
+set(WB_BUILD_NUMBER 3)
 
 set(ARIA_DEPENDENCIES_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../dependencies.json" CACHE FILEPATH
     "Shared dependency requests and resolved versions")

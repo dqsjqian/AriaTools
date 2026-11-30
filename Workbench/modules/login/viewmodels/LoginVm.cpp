@@ -1,7 +1,5 @@
 #include "viewmodels/LoginVm.h"
 
-#include "infra/i18n/I18n.h"
-
 #include <chrono>
 #include <random>
 #include <stdexcept>
@@ -13,7 +11,7 @@ namespace {
 
 // Compute on the worker; resolve the final message on the graph/UI thread
 // using the language selected when the operation completes.
-aria::async::Task<LoginResult> fake_login(wb::i18n::Context context,
+aria::async::Task<LoginResult> fake_login(std::shared_ptr<aria::i18n::LocaleContext> context,
                                           aria::async::IExecutor& ui,
                                           std::string u, std::string p) {
     std::this_thread::sleep_for(std::chrono::seconds(2));
@@ -29,13 +27,13 @@ aria::async::Task<LoginResult> fake_login(wb::i18n::Context context,
 
 }  // namespace
 
-LoginVm::LoginVm(wb::i18n::Context context, aria::async::IExecutor& ui, aria::async::IExecutor& worker)
-    : BaseVm(std::move(context)), login(ui, worker, [locale = i18n_context(), &ui](std::string u, std::string p) {
+LoginVm::LoginVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::async::IExecutor& ui, aria::async::IExecutor& worker)
+    : locale_(std::move(locale)), login(ui, worker, [locale = locale_, &ui](std::string u, std::string p) {
           return fake_login(locale, ui, std::move(u), std::move(p));
       })
 {
-    text(title, "title");
-    text(desc, "desc");
+    texts_.text(title, "title");
+    texts_.text(desc, "desc");
     scope_.attach(*this);
 }
 

@@ -3,7 +3,7 @@
 // ServiceHub — Stable service layer aggregate (app-level low-level infrastructure).
 //
 // Responsibilities:
-//   * Hold and assemble all "stable services" (i18n/storage/secret/crypto/settings/sync);
+//   * Hold and assemble all "stable services" (locale/storage/secret/crypto/settings/sync);
 //   * Use aria::runtime::Container for dependency injection (register_instance);
 //   * Hold the single aria::runtime::EventBus for cross-module communication.
 //
@@ -11,7 +11,6 @@
 // through service<I>(); they never new services themselves and don't know
 // concrete implementation types.
 //
-#include "infra/i18n/II18nService.h"
 #include "infra/storage/IStorageService.h"
 #include "infra/secret/ISecretStore.h"
 #include "infra/crypto/ICryptoService.h"
@@ -20,6 +19,7 @@
 #include "infra/http/IHttpClient.h"
 
 #include "aria/async/executor.hpp"
+#include "aria/i18n/i18n.hpp"
 #include "aria/runtime/container.hpp"
 #include "aria/runtime/event_bus.hpp"
 #include "aria/scheduler.hpp"
@@ -28,6 +28,12 @@
 #include <string>
 
 namespace wb::infra {
+
+/// Workbench locale policy on top of aria::i18n: XML resources under
+/// `root/<domain>/strings[_<lang>].xml`, zh-CN as the default language,
+/// `common` as the shared domain and domain-first fallback.
+[[nodiscard]] std::shared_ptr<aria::i18n::LocaleContext>
+make_locale(std::string root, std::string language = "zh-CN");
 
 class ServiceHub {
 public:
@@ -65,12 +71,12 @@ public:
     [[nodiscard]] aria::async::ThreadPoolExecutor& worker() { return worker_; }
     [[nodiscard]] aria::IDelayedScheduler&    timer();
 
-    [[nodiscard]] std::shared_ptr<services::II18nService> i18n_context() {
-        return container_.resolve<services::II18nService>();
+    [[nodiscard]] std::shared_ptr<aria::i18n::LocaleContext> i18n_context() {
+        return container_.resolve<aria::i18n::LocaleContext>();
     }
 
     // Convenience direct access (high-frequency services).
-    [[nodiscard]] services::II18nService&     i18n()     { return service<services::II18nService>(); }
+    [[nodiscard]] aria::i18n::LocaleContext&  i18n()     { return service<aria::i18n::LocaleContext>(); }
     [[nodiscard]] services::IStorageService&  storage()  { return service<services::IStorageService>(); }
     [[nodiscard]] services::ISecretStore&     secret()   { return service<services::ISecretStore>(); }
     [[nodiscard]] services::ICryptoService&   crypto()   { return service<services::ICryptoService>(); }

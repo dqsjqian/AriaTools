@@ -7,7 +7,8 @@
 #include "aria/aria.hpp"
 #include "aria/observable_list.hpp"
 #include "aria/property_ops.hpp"
-#include "module_api/BaseVm.h"
+#include "aria/binding/view_model.hpp"
+#include "aria/i18n/i18n.hpp"
 
 #include <memory>
 #include <string>
@@ -19,9 +20,12 @@ struct SearchHit {
     int         seq = 0;
 };
 
-class SearchVm final : public wb::core::BaseVm {
+class SearchVm final : public aria::binding::ViewModel {
+    std::shared_ptr<aria::i18n::LocaleContext> locale_;
+
 public:
-    explicit SearchVm(wb::i18n::Context context, aria::IDelayedScheduler& timer);
+    explicit SearchVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::IDelayedScheduler& timer);
+    [[nodiscard]] aria::i18n::LocaleContext& i18n() const { return *locale_; }
 
     aria::Property<std::string> title;
     aria::Property<std::string> desc;
@@ -35,6 +39,7 @@ public:
 
 private:
     int seq_ = 0;
+    aria::i18n::TextBindings texts_{locale_, "search"};  // last
 };
 
 }  // namespace wb::search

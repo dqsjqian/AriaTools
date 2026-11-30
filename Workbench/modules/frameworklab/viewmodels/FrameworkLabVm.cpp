@@ -5,8 +5,8 @@
 
 namespace wb::frameworklab {
 
-FrameworkLabVm::FrameworkLabVm(wb::i18n::Context context)
-    : BaseVm(std::move(context)), tasks(std::make_shared<aria::ObservableList<LabTask>>()),
+FrameworkLabVm::FrameworkLabVm(std::shared_ptr<aria::i18n::LocaleContext> locale)
+    : tasks(std::make_shared<aria::ObservableList<LabTask>>()),
       active(tasks, [](const LabTask& task) { return !task.completed; }),
       completed(tasks, [](const LabTask& task) { return task.completed; }),
       totalCount([this] {
@@ -66,24 +66,25 @@ FrameworkLabVm::FrameworkLabVm(wb::i18n::Context context)
               if (snapshot[i]->completed) tasks->remove_at(i);
           }
       }, [this] { return completedCount.get() > 0; }),
-      refreshGraph([this] { refresh_graph(); }) {
-    text(title, "title");
-    text(desc, "desc");
-    text(draft, "default_task");
-    text(draftLabel, "draft");
-    text(addLabel, "add");
-    text(toggleLabel, "toggle");
-    text(removeLabel, "remove");
-    text(clearLabel, "clear_completed");
-    text(refreshLabel, "refresh_graph");
-    text(allLabel, "all");
-    text(activeLabel, "active");
-    text(completedLabel, "completed");
-    text(graphLabel, "graph");
-    text(noneLabel, "none_selected");
-    text(seedGraphText, "seed_graph");
-    text(seedFilterText, "seed_filter");
-    text(seedSelectionText, "seed_selection");
+      refreshGraph([this] { refresh_graph(); }),
+      texts_(std::move(locale), "frameworklab") {
+    texts_.text(title, "title");
+    texts_.text(desc, "desc");
+    texts_.text(draft, "default_task");
+    texts_.text(draftLabel, "draft");
+    texts_.text(addLabel, "add");
+    texts_.text(toggleLabel, "toggle");
+    texts_.text(removeLabel, "remove");
+    texts_.text(clearLabel, "clear_completed");
+    texts_.text(refreshLabel, "refresh_graph");
+    texts_.text(allLabel, "all");
+    texts_.text(activeLabel, "active");
+    texts_.text(completedLabel, "completed");
+    texts_.text(graphLabel, "graph");
+    texts_.text(noneLabel, "none_selected");
+    texts_.text(seedGraphText, "seed_graph");
+    texts_.text(seedFilterText, "seed_filter");
+    texts_.text(seedSelectionText, "seed_selection");
 
     revision_.set_debug_name("frameworklab.tasks_revision");
     totalCount.set_debug_name("frameworklab.total_count");
