@@ -115,6 +115,21 @@ int main() {
     // Read cache offline
     auto cached = service->load_cached(id);
     check(cached.ok() && cached.value.size() == 2, "load cached events");
+    for (const auto* fields : {"", "DTSTART:20260229", "DTSTART:20260431", "DTSTART:00000000",
+                               "DTSTART:20260101T256000Z", "DTSTART:20260624T0900",
+                               "DTSTART:20260624\nDTEND:bad", "DTSTART:20260624\nBEGIN:VEVENT"}) {
+        FakeHttp bad(std::string("BEGIN:VCALENDAR\nBEGIN:VEVENT\n") + fields + "\nEND:VEVENT\nEND:VCALENDAR\n");
+        CalendarService malformed(*storage, bad);
+        check(!malformed.refresh(added.value).ok(), "malformed event must fail refresh");
+        check(service->load_cached(id).value.size() == 2, "malformed event preserves both cached entries");
+    }
+    check(CalendarService::parse_ics("BEGIN:VCALENDAR\nEND:VCALENDAR", id).ok(), "empty calendar is valid");
+    check(CalendarService::parse_ics("BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20240229\nEND:VEVENT\nEND:VCALENDAR", id).ok(),
+          "leap day is valid");
+    FakeHttp maintenance("<html>Unavailable</html>");
+    CalendarService invalid(*storage, maintenance);
+    check(!invalid.refresh(added.value).ok(), "reject unrelated 200 response");
+    check(service->load_cached(added.value.id).value.size() == 2, "keep last good calendar");
 
     // Fetch failure -> returns an error
     http.set_ok(false);

@@ -107,10 +107,21 @@ int main() {
     // 4) After reload, content is consistent (round-trip).
     check(model.reload(), "reload after save");
     check(model.notes.size() == 1, "one note after reload");
+    std::ofstream(dataDir / "notes" / "bad.md") << "invalid";
+    check(model.reload() && model.notes.size() == 1 && model.lastError.get().find("bad.md") != std::string::npos,
+          "one unreadable note cannot hide the other notes");
     model.select(id);
     check(model.hasSelection.get(), "reselect after reload");
     check(model.draftTitle.get() == "Hello", "title round-trips");
     check(model.draftBody.get() == "# Body\nbody text with images", "body round-trips");
+
+    const auto otherDir = dataDir / "another-root";
+    storage->set_data_dir(otherDir.string());
+    model.set_body("private draft");
+    check(!model.save_current() && model.dirty.get(), "a draft cannot be saved into a different data root");
+    check(!fs::exists(otherDir / "notes" / (id + ".md")), "no cross-root copy");
+    storage->set_data_dir(dataDir.string());
+    check(model.save_current(), "can retry after restoring original root");
 
     // 5) Attachment import -> generates a relative path and copies the file.
     const fs::path srcFile = dataDir / "src.png";

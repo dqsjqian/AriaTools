@@ -8,7 +8,7 @@ constexpr const char* kTokenKey = "gitee.token";
 
 SyncVm::SyncVm(std::shared_ptr<aria::i18n::LocaleContext> locale, wb::services::ISyncService& sync,
                wb::services::ISettingsService& settings,
-               wb::services::ISecretStore& secrets)
+               wb::services::ISecretStore& secrets, wb::services::IStorageService& storage)
     : locale_(std::move(locale)), dataDir(""),
       remoteUrl(""),
       branch("main"),
@@ -35,7 +35,7 @@ SyncVm::SyncVm(std::shared_ptr<aria::i18n::LocaleContext> locale, wb::services::
       }),
       sync_(sync),
       settings_(settings),
-      secrets_(secrets)
+      secrets_(secrets), storage_(storage)
 {
     texts_.text(title,         "title");
     texts_.text(hint,          "hint");
@@ -44,6 +44,7 @@ SyncVm::SyncVm(std::shared_ptr<aria::i18n::LocaleContext> locale, wb::services::
     texts_.text(branchLabel,   "branch");
     texts_.text(usernameLabel, "username");
     texts_.text(tokenLabel,    "token");
+    texts_.text(clearTokenLabel, "clear_token");
     texts_.text(autoSyncLabel, "auto_sync");
     texts_.text(saveLabel,     "save_config");
     texts_.text(syncLabel,     "sync_now");
@@ -64,10 +65,23 @@ void SyncVm::load_config_() {
     username.set(s.username);
     autoSync.set(s.autoSync);
     encryptScope.set(static_cast<int>(s.encryptScope));
-    if (auto tk = secrets_.retrieve(kTokenKey)) token.set(*tk);
+    token.set(secrets_.retrieve(kTokenKey).value_or(""));
+    tokenConfigured.set(!token.get().empty());
 }
 
 void SyncVm::save_config_() {
+    if (dataDir.get().empty()) {
+        status.set(locale_->tr("sync", "config_failed"));
+        return;
+    }
+    const bool ok = token.get().empty()
+        ? (!secrets_.retrieve(kTokenKey) || secrets_.erase(kTokenKey))
+        : secrets_.store(kTokenKey, token.get());
+    if (!ok) {
+        status.set(locale_->tr("sync", "config_failed"));
+        return;
+    }
+    tokenConfigured.set(!token.get().empty());
     auto& s = settings_.sync();
     s.dataDir     = dataDir.get();
     s.remoteUrl   = remoteUrl.get();
@@ -76,7 +90,7 @@ void SyncVm::save_config_() {
     s.autoSync    = autoSync.get();
     s.encryptScope = static_cast<wb::services::EncryptScope>(encryptScope.get());
     settings_.save();
-    if (!token.get().empty()) secrets_.store(kTokenKey, token.get());
+    storage_.set_data_dir(s.dataDir);
     status.set(locale_->tr("sync", "config_saved"));
 }
 

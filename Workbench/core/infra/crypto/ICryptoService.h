@@ -1,7 +1,7 @@
 #pragma once
 //
 // ICryptoService — Data encryption/decryption (opt-in).
-// Skeleton stage: stub implementation (returns input as-is / simple placeholder).
+// The unavailable backend fails closed and never returns the input.
 // Apple platform implementation: CommonCrypto (PBKDF2 + AES-256-CBC + HMAC-SHA256);
 // other platforms may plug in system crypto libraries or vendored crypto libraries via the same interface.
 //
@@ -13,6 +13,7 @@ namespace wb::services {
 class ICryptoService {
 public:
     virtual ~ICryptoService() = default;
+    [[nodiscard]] virtual bool available() const { return true; }
 
     /// Whether unlocked (user has entered passphrase / derived key).
     [[nodiscard]] virtual bool is_unlocked() const = 0;

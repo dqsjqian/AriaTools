@@ -35,11 +35,13 @@ public:
     aria::Property<bool>        dirty{false};
     aria::Property<std::string> lastError{""};
 
-    // Reload all notes from disk and clear the current selection.
+    // Reload readable notes while preserving selection and unsaved edits.
     [[nodiscard]] bool reload();
 
     // Create a new empty note (persisted immediately, becomes the selected item).
     [[nodiscard]] bool create_note();
+    // Install at most one log writer per shared model, not per page instance.
+    void observe_cart();
 
     // Select a note by id and load its content into the draft; an empty id clears the selection.
     void select(const NoteId& id);
@@ -63,8 +65,13 @@ private:
     [[nodiscard]] std::shared_ptr<Note> find_(const NoteId& id) const;
     void set_error_(const NotesError error, std::string message);
 
+    bool same_storage_();
     std::shared_ptr<INotesService> service_;
+    std::string loaded_scope_ = service_->storage_scope();
     aria::runtime::EventBus& bus_;
+    bool observing_cart_ = false;
+    aria::SubscriptionBag cart_events_;
+    bool append_note_(std::string title, std::string body, bool select);
 };
 
 }  // namespace wb::notes

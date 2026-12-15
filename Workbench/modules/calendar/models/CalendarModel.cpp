@@ -142,6 +142,14 @@ void CalendarModel::rebuild_days_() {
     int pm = m - 1, py = y; if (pm < 1) { pm = 12; --py; }
     const int dimPrev = days_in_month_(py, pm);
 
+    std::vector<std::vector<std::string>> titles(static_cast<std::size_t>(dim) + 1);
+    int shown = 0;
+    for (const auto& e : events_) {
+        if (e.startYear != y || e.startMonth != m || e.startDay < 1 || e.startDay > dim) continue;
+        titles[static_cast<std::size_t>(e.startDay)].push_back(
+            e.allDay ? e.summary : (e.startTime + " " + e.summary));
+        ++shown;
+    }
     days.clear();
     for (int cell = 0; cell < 42; ++cell) {
         DayCell c;
@@ -162,20 +170,10 @@ void CalendarModel::rebuild_days_() {
         c.isToday = (cy == ty && cm == tm && dayNum == td);
         c.label = std::to_string(dayNum);
         // Classify events (by start date; only shown in current-month cells to reduce visual noise).
-        if (inMonth) {
-            for (const auto& e : events_) {
-                if (e.startYear == cy && e.startMonth == cm && e.startDay == dayNum) {
-                    c.eventTitles.push_back(
-                        e.allDay ? e.summary : (e.startTime + " " + e.summary));
-                }
-            }
-        }
+        if (inMonth) c.eventTitles = std::move(titles[static_cast<std::size_t>(dayNum)]);
         days.push_back(std::make_shared<DayCell>(std::move(c)));
     }
 
-    int shown = 0;
-    for (const auto& e : events_)
-        if (e.startYear == y && e.startMonth == m) ++shown;
     monthEventCount.set(shown);
     log_info << "rebuilt " << y << "-" << m << " grid, " << shown << " events this month";
 }

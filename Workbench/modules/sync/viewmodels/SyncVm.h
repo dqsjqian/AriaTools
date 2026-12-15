@@ -10,6 +10,7 @@
 #include "infra/sync/ISyncService.h"
 #include "infra/settings/ISettingsService.h"
 #include "infra/secret/ISecretStore.h"
+#include "infra/storage/IStorageService.h"
 
 namespace wb::sync {
 
@@ -19,7 +20,7 @@ class SyncVm final : public aria::binding::ViewModel {
 public:
     SyncVm(std::shared_ptr<aria::i18n::LocaleContext> locale, wb::services::ISyncService& sync,
            wb::services::ISettingsService& settings,
-           wb::services::ISecretStore& secrets);
+           wb::services::ISecretStore& secrets, wb::services::IStorageService& storage);
 
     // ── Remote repository configuration (editable) ──
     aria::Property<std::string> dataDir;
@@ -27,6 +28,8 @@ public:
     aria::Property<std::string> branch;
     aria::Property<std::string> username;
     aria::Property<std::string> token;
+    aria::Property<bool> tokenConfigured{false};
+    aria::Property<std::string> clearTokenLabel;
     aria::Property<bool>        autoSync;
     aria::Property<int>         encryptScope;
 
@@ -60,6 +63,7 @@ private:
     wb::services::ISyncService& sync_;
     wb::services::ISettingsService& settings_;
     wb::services::ISecretStore& secrets_;
+    wb::services::IStorageService& storage_;
 
     void load_config_();
     void save_config_();

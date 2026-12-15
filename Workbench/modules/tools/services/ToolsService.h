@@ -25,6 +25,8 @@ public:
     [[nodiscard]] ToolResult format_json(const std::string& input) const;
     [[nodiscard]] ToolResult minify_json(const std::string& input) const;
 
+    [[nodiscard]] bool crypto_available() const { return crypto_.available(); }
+
     /// Encrypts to <dataDir>/vault/<original file name>.wbenc.
     [[nodiscard]] ToolResult encrypt_file(const std::string& inputPath,
                                           const std::string& passphrase);

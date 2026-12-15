@@ -57,6 +57,6 @@ private fun TipForm(vm: AppViewModel, props: Map<String, String>) {
 @Composable
 private fun TipResults(props: Map<String, String>) {
     Text("${props["$MOD.tip_amount"] ?: ""}: ${props["$MOD.tipAmount"] ?: ""}", style = MaterialTheme.typography.bodyLarge)
-    Text("${props["$MOD.total"] ?: ""}: ${props["$MOD.total"] ?: ""}", style = MaterialTheme.typography.bodyLarge)
+    Text("${props["$MOD.total_label"] ?: ""}: ${props["$MOD.total"] ?: ""}", style = MaterialTheme.typography.bodyLarge)
     Text("${props["$MOD.per_person"] ?: ""}: ${props["$MOD.perPerson"] ?: ""}", style = MaterialTheme.typography.bodyLarge)
 }

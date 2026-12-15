@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-15
+
+- Preserve drafts across background events and folder changes. Ask before switching away from a modified note and name unreadable notes on reload.
+- Update Qt lists incrementally, validate calendar data before replacing the cache, and keep sync credentials out of shared Android properties.
+- Disable file encryption commands when the platform has no crypto backend. The sync module remains a demonstration.
+- Use server-sent events for the web calculator, with a REST fallback. Add `--quick-test` for host tests without rebuilding the six standalone module projects.
+- Build against Aria 3.4.2 and Mira 1.5.0. CI checks out the exact Aria commit from the dependency lock.
+
 ## 1.2.1 — 2026-11-30
 
 - Update the Workbench dependency lock to Aria 3.4.1 and Mira 1.4.0, and use ForgeRecipes 0.1.11 with OpenSSL 4.1.0.

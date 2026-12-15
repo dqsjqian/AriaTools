@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -39,6 +40,7 @@ NotesView::NotesView(NotesVm& vm, aria::binding::BindingEngine& be)
     auto* leftCol = new QVBoxLayout;
     auto* list = new QListWidget;
     auto* statusLbl = new QLabel;
+    statusLbl->setTextFormat(Qt::PlainText);
     auto* addBtn = new QPushButton;
     leftCol->addWidget(list, 1);
     leftCol->addWidget(statusLbl);
@@ -133,18 +135,52 @@ NotesView::NotesView(NotesVm& vm, aria::binding::BindingEngine& be)
         }
     };
     rebuild();
-    subs.push_back(vm.notes.on_any_change([rebuild]() { rebuild(); }));
-    subs.push_back(vm.selectedId.on_changed(
-        [rebuild](const std::string&) { rebuild(); }));
+    subs.push_back(vm.notes.observe([list, &vm, rebuild](const auto& change) {
+        const QSignalBlocker blocker(list);
+        const auto row = static_cast<int>(change.index);
+        using Kind = aria::ListChangeKind;
+        if (change.kind == Kind::Reset) { list->clear(); return; }
+        if (change.kind == Kind::Remove) { delete list->takeItem(row); return; }
+        if (change.kind == Kind::Move) { rebuild(); return; }
+        if (!change.item) return;
+        if (change.kind == Kind::Insert) list->insertItem(row, new QListWidgetItem);
+        if (auto* item = list->item(row)) {
+            item->setText(QString::fromStdString(vm.display_title(*change.item)));
+            item->setData(kNoteIdRole, QString::fromStdString(change.item->id));
+            if (change.item->id == vm.selectedId.get()) list->setCurrentItem(item);
+        }
+    }));
+    auto highlight = [list](const std::string& id) {
+        const QSignalBlocker blocker(list);
+        const auto key = QString::fromStdString(id);
+        for (int i = 0; i < list->count(); ++i) {
+            if (list->item(i)->data(kNoteIdRole).toString() == key) {
+                list->setCurrentRow(i);
+                return;
+            }
+        }
+        list->setCurrentRow(-1);
+    };
+    subs.push_back(vm.selectedId.on_changed(highlight));
 
-    // List click -> notify the VM of the selection.
-    QObject::connect(list, &QListWidget::currentItemChanged,
-                     [&vm](QListWidgetItem* current, QListWidgetItem*) {
-                         if (!current) return;
-                         const std::string id =
-                             current->data(kNoteIdRole).toString().toStdString();
-                         if (id != vm.selectedId.get()) vm.selectNote.execute(id);
-                     });
+    QObject::connect(list, &QListWidget::currentItemChanged, list,
+        [list, &vm, highlight](QListWidgetItem* current, QListWidgetItem*) {
+            if (!current) return;
+            const auto id = current->data(kNoteIdRole).toString().toStdString();
+            const auto original = vm.selectedId.get();
+            if (id == original) return;
+            if (vm.dirty.get()) {
+                highlight(original);
+                const auto choice = QMessageBox::question(list, QString::fromStdString(vm.title.get()),
+                    QString::fromStdString(vm.unsavedLabel.get()),
+                    QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel);
+                if (choice == QMessageBox::Cancel || vm.selectedId.get() != original) return;
+                if (choice == QMessageBox::Discard) { vm.discard_and_select(id); return; }
+                if (choice != QMessageBox::Save) return;
+            }
+            vm.selectNote.execute(id);
+            if (vm.selectedId.get() != id) highlight(vm.selectedId.get());
+        });
 }
 
 }  // namespace wb::notes::qtview

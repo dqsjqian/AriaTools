@@ -2,7 +2,13 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cerrno>
+#include <cstdio>
 #include <filesystem>
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 #include <fstream>
 #include <sstream>
 
@@ -31,13 +37,32 @@ ToolResult read_file(const std::string& path) {
     return {true, ss.str(), {}};
 }
 
-bool write_file(const fs::path& path, const std::string& data) {
+// Never open a previous export for writing, including on a concurrent save.
+ToolResult write_new(const fs::path& requested, const std::string& data) {
     std::error_code ec;
-    fs::create_directories(path.parent_path(), ec);
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if (!out) return false;
-    out.write(data.data(), static_cast<std::streamsize>(data.size()));
-    return static_cast<bool>(out);
+    fs::create_directories(requested.parent_path(), ec);
+    if (ec) return {false, {}, "cannot create vault"};
+    for (int suffix = 0; suffix < 10000; ++suffix) {
+        auto path = requested;
+        if (suffix) path.replace_filename(requested.stem().string() + "-" +
+            std::to_string(suffix) + requested.extension().string());
+#ifdef _WIN32
+        std::FILE* file = nullptr;
+        if (_wfopen_s(&file, path.c_str(), L"wbx") == EEXIST) continue;
+#else
+        const int fd = ::open(path.c_str(), O_CREAT | O_EXCL | O_WRONLY, 0600);
+        if (fd < 0 && errno == EEXIST) continue;
+        if (fd < 0) break;
+        auto* file = ::fdopen(fd, "wb");
+        if (!file) { ::close(fd); fs::remove(path, ec); break; }
+#endif
+        if (!file) break;
+        const bool written = std::fwrite(data.data(), 1, data.size(), file) == data.size();
+        if (std::fclose(file) == 0 && written) return {true, path.string(), {}};
+        fs::remove(path, ec);
+        break;
+    }
+    return {false, {}, "cannot create a new vault file"};
 }
 }  // namespace
 
@@ -51,6 +76,7 @@ ToolResult ToolsService::minify_json(const std::string& input) const {
 
 ToolResult ToolsService::encrypt_file(const std::string& inputPath,
                                       const std::string& passphrase) {
+    if (!crypto_.available()) return {false, {}, "encryption unavailable on this platform"};
     auto input = read_file(inputPath);
     if (!input.ok) return input;
     if (!crypto_.unlock(passphrase)) return {false, {}, "invalid passphrase"};
@@ -62,12 +88,12 @@ ToolResult ToolsService::encrypt_file(const std::string& inputPath,
     const fs::path src(inputPath);
     const std::string fileName = src.filename().string() + ".wbenc";
     const fs::path output = fs::path(storage_.data_dir()) / "vault" / fileName;
-    if (!write_file(output, *cipher)) return {false, {}, "failed to write encrypted file"};
-    return {true, output.string(), {}};
+    return write_new(output, *cipher);
 }
 
 ToolResult ToolsService::decrypt_file(const std::string& inputPath,
                                       const std::string& passphrase) {
+    if (!crypto_.available()) return {false, {}, "encryption unavailable on this platform"};
     auto input = read_file(inputPath);
     if (!input.ok) return input;
     if (!crypto_.unlock(passphrase)) return {false, {}, "invalid passphrase"};
@@ -82,8 +108,7 @@ ToolResult ToolsService::decrypt_file(const std::string& inputPath,
         fileName.resize(fileName.size() - 6);
     fileName += ".decrypted";
     const fs::path output = fs::path(storage_.data_dir()) / "vault" / fileName;
-    if (!write_file(output, *plain)) return {false, {}, "failed to write decrypted file"};
-    return {true, output.string(), {}};
+    return write_new(output, *plain);
 }
 
 }  // namespace wb::tools

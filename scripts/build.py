@@ -82,7 +82,9 @@ def arguments(argv=None):
     parser.add_argument("--android-sdk", type=Path,
                         default=os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME"))
     parser.add_argument("--apk", action="store_true", help="Workbench Android: also assemble the debug APK")
-    parser.add_argument("--test", action="store_true", help="Run native-host CTest; mobile needs a separate device runner")
+    tests = parser.add_mutually_exclusive_group()
+    tests.add_argument("--test", action="store_true", help="Run host CTest and standalone module builds")
+    tests.add_argument("--quick-test", action="store_true", help="Run assembled host tests without standalone rebuilds")
     parser.add_argument("--configure-only", action="store_true")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -220,6 +222,10 @@ def windows_qt(env, roots=None):
 def plan(args, root=ROOT, host=None):
     host = host or platform.system()
     kind = project(root)
+    if args.quick_test:
+        if kind != "tools" or args.command != "build" or args.configure_only:
+            raise ValueError("--quick-test requires a Workbench host build")
+        args = argparse.Namespace(**{**vars(args), "test": True})
     target = args.platform
     extra_definitions(args.cmake_arg, [])
     supported = {"aria": {"native", "qt", "web", "ios", "android"},
@@ -388,7 +394,8 @@ def plan(args, root=ROOT, host=None):
         # Qt probe, then keep the six independent module-build contracts.
         commands.append(["ctest", "--test-dir", str(build), "-C", args.config,
                          "--output-on-failure", "--no-tests=error", "--timeout", "120"])
-        for module in ("calendar", "cart", "dashboard", "frameworklab", "notes", "tools"):
+        standalone = ("calendar", "cart", "dashboard", "frameworklab", "notes", "tools")
+        for module in (() if args.quick_test else standalone):
             module_build = build / "module-tests" / module
             configure_module = ["cmake", "-S", str(source / "modules" / module / "tests"),
                                 "-B", str(module_build)]
@@ -418,8 +425,10 @@ def plan(args, root=ROOT, host=None):
         commands.append(["@stage-android", str(build)])
         if args.apk:
             project_dir = source / "platform/android"
-            commands.append([sys.executable, str(root / "scripts/ci/android_dependencies.py"), "resolve"])
+            commands.append([sys.executable, str(root / "scripts/ci/android_dependencies.py"),
+                             "check" if args.offline else "resolve"])
             commands.append([gradle_command(project_dir, host), "-p", str(project_dir),
+                             *(["--offline"] if args.offline else []),
                              "assembleDebug", f"-PwbNativeRoot={root}"])
     if args.command == "run":
         commands.append(["@ios-install", str(build), args.config, args.ios_device or ""] if target == "ios"

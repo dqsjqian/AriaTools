@@ -15,6 +15,7 @@
     <string name="json_valid">Valid JSON</string>
     <string name="json_error">JSON parse failed</string>
     <string name="file_group">File Encryption</string>
+    <string name="crypto_unavailable">File encryption and decryption are unavailable in this build.</string>
     <string name="choose_file">Choose File</string>
     <string name="passphrase">Passphrase</string>
     <string name="encrypt_file">Encrypt File</string>

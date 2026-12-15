@@ -1,6 +1,7 @@
 #include "models/NotesModel.h"
 
 #include "module_api/AppEvents.h"
+#include "events/CrossModuleEvents.h"
 #include "infra/log/Log.h"
 
 #include <chrono>
@@ -73,28 +74,62 @@ void NotesModel::apply_selection_(const Note* note) {
     dirty.set(false);
 }
 
+bool NotesModel::same_storage_() {
+    if (service_->storage_scope() == loaded_scope_) return true;
+    set_error_(NotesError::InvalidData, "Folder changed. Return to the original folder before saving this draft.");
+    return false;
+}
+
 bool NotesModel::reload() {
+    if (dirty.get() && !same_storage_()) return false;
     auto result = service_->load_all();
     if (!result.ok()) {
         set_error_(result.error, result.message);
         log_error << "reload failed: " << result.message;
         return false;
     }
-    set_error_(NotesError::None, {});
+    lastError.set(result.message);
+    const auto scope = service_->storage_scope();
+    const auto previous = scope == loaded_scope_ ? selectedId.get() : NoteId{};
+    loaded_scope_ = scope;
+    std::vector<std::shared_ptr<Note>> loaded;
+    loaded.reserve(result.value.size());
+    for (auto& note : result.value) loaded.push_back(std::make_shared<Note>(std::move(note)));
     notes.clear();
-    for (auto& note : result.value) {
-        notes.push_back(std::make_shared<Note>(std::move(note)));
-    }
-    apply_selection_(nullptr);
+    notes.insert_range(0, loaded.begin(), loaded.end());
+    if (!dirty.get()) apply_selection_(find_(previous).get());
     log_info << "reloaded " << notes.size() << " notes";
     return true;
 }
 
+void NotesModel::observe_cart() {
+    if (observing_cart_) return;
+    observing_cart_ = true;
+    using namespace wb::shared::events;
+    cart_events_ += bus_.subscribe<ItemAddedToCart>([this](const ItemAddedToCart& ev) {
+        append_note_("[cart] " + ev.productName, "Added " + ev.productName +
+                     " (price: " + std::to_string(ev.price) + ", qty: " + std::to_string(ev.qty) + ")", false);
+    });
+    cart_events_ += bus_.subscribe<ItemQtyChanged>([this](const ItemQtyChanged& ev) {
+        append_note_("[cart] qty changed: " + ev.productName,
+                     "Quantity for " + ev.productName + " changed.", false);
+    });
+    cart_events_ += bus_.subscribe<OrderPlaced>([this](const OrderPlaced& ev) {
+        append_note_("[cart] order placed: " + ev.orderId, "Order " + ev.orderId +
+                     " (" + std::to_string(ev.itemCount) + " items, total: " + std::to_string(ev.total) + ")", false);
+    });
+}
+
 bool NotesModel::create_note() {
+    if (service_->storage_scope() != loaded_scope_ && !reload()) return false;
+    return append_note_({}, {}, true);
+}
+
+bool NotesModel::append_note_(std::string title, std::string body, bool select) {
     Note note;
     note.id = make_note_id();
-    note.title = {};
-    note.body = {};
+    note.title = std::move(title);
+    note.body = std::move(body);
     note.updatedAt = now_seconds();
 
     auto saved = service_->save(note);
@@ -105,17 +140,28 @@ bool NotesModel::create_note() {
     }
     set_error_(NotesError::None, {});
 
-    // The new note has the largest updatedAt; insert at the head of the list and make it the selected item.
+    // A background log belongs to the new workspace, not the old editor.
+    if (loaded_scope_ != service_->storage_scope()) {
+        bus_.publish(wb::events::NoteSaved{note.id});
+        return true;
+    }
     auto shared = std::make_shared<Note>(note);
     notes.insert(0, shared);
-    apply_selection_(shared.get());
+    if (select) apply_selection_(shared.get());
     bus_.publish(wb::events::NoteSaved{note.id});
     log_info << "created note " << note.id;
     return true;
 }
 
 void NotesModel::select(const NoteId& id) {
-    apply_selection_(find_(id).get());
+    if (!same_storage_()) return;
+    if (id.empty()) { apply_selection_(nullptr); return; }
+    const auto note = find_(id);
+    if (!note) {
+        set_error_(NotesError::NotFound, "note no longer exists");
+        return;
+    }
+    apply_selection_(note.get());
 }
 
 void NotesModel::set_title(const std::string& title) {
@@ -133,7 +179,7 @@ void NotesModel::set_body(const std::string& body) {
 }
 
 bool NotesModel::save_current() {
-    if (!hasSelection.get()) return false;
+    if (!hasSelection.get() || !same_storage_()) return false;
     const NoteId id = selectedId.get();
     auto existing = find_(id);
     if (!existing) {
@@ -169,7 +215,7 @@ bool NotesModel::save_current() {
 }
 
 bool NotesModel::delete_current() {
-    if (!hasSelection.get()) return false;
+    if (!hasSelection.get() || !same_storage_()) return false;
     const NoteId id = selectedId.get();
 
     auto removed = service_->remove(id);
@@ -198,6 +244,7 @@ bool NotesModel::import_attachment(const std::string& sourcePath,
         set_error_(NotesError::InvalidData, "no note selected for attachment");
         return false;
     }
+    if (!same_storage_()) return false;
     auto result = service_->import_attachment(selectedId.get(), sourcePath);
     if (!result.ok()) {
         set_error_(result.error, result.message);

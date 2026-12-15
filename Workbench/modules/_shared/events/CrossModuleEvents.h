@@ -20,6 +20,8 @@
 //
 #include <string>
 
+namespace aria::binding { class ViewModel; }
+
 namespace wb::shared::events {
 
 /// Fired when the user adds an item to the shopping cart.
@@ -45,6 +47,7 @@ struct ItemQtyChanged {
 /// richer detail also listen to ItemAddedToCart / ItemQtyChanged.
 struct CartStateChanged {
     int itemCount = 0;
+    const aria::binding::ViewModel* origin = nullptr;
 };
 
 /// Fired when the user places an order (checkout).

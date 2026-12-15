@@ -12,7 +12,7 @@ SyncModule::create_view_model(wb::module_api::ModuleContext& ctx) {
     return std::make_shared<SyncVm>(ctx.i18n_context(),
         ctx.service<wb::services::ISyncService>(),
         ctx.service<wb::services::ISettingsService>(),
-        ctx.service<wb::services::ISecretStore>());
+        ctx.service<wb::services::ISecretStore>(), ctx.services().storage());
 }
 
 std::shared_ptr<wb::module_api::IModule> make_sync_module() {

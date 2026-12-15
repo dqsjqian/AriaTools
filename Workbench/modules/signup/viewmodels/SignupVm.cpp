@@ -9,6 +9,13 @@ namespace wb::signup {
 
 namespace {
 
+// Text supplied by platform controls is UTF-8. Count scalar starts, not bytes.
+std::size_t text_length(const std::string& s) {
+    std::size_t count = 0;
+    for (char c : s) if ((static_cast<unsigned char>(c) & 0xc0u) != 0x80u) ++count;
+    return count;
+}
+
 /// Build a rule body whose returned message is resolved against the
 /// current UI language at *evaluate* time, so language switches are
 /// reflected immediately without re-wiring the Validator.
@@ -33,7 +40,7 @@ SignupVm::SignupVm(std::shared_ptr<aria::i18n::LocaleContext> locale)
               "✓ " + username.value.get() +
               " (" + email.value.get() + ") " +
               locale_->tr("signup", "registered_suffix"));
-      })
+      }, [this] { return form.is_valid.get(); })
 {
     texts_.text(title, "title");
     texts_.text(desc, "desc");
@@ -43,10 +50,10 @@ SignupVm::SignupVm(std::shared_ptr<aria::i18n::LocaleContext> locale)
     //    rebuild) ──────────────────────────────────────────────────
     username
         .rule(localized_rule(locale_,
-            [](const std::string& s) { return s.size() >= 3; },
+            [](const std::string& s) { return text_length(s) >= 3; },
             "err_username_short"))
         .rule(localized_rule(locale_,
-            [](const std::string& s) { return s.size() <= 16; },
+            [](const std::string& s) { return text_length(s) <= 16; },
             "err_username_long"));
 
     email
@@ -62,7 +69,7 @@ SignupVm::SignupVm(std::shared_ptr<aria::i18n::LocaleContext> locale)
 
     password
         .rule(localized_rule(locale_,
-            [](const std::string& s) { return s.size() >= 6; },
+            [](const std::string& s) { return text_length(s) >= 6; },
             "err_password_short"))
         .rule(localized_rule(locale_,
             [](const std::string& s) {

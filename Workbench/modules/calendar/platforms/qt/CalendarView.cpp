@@ -114,7 +114,11 @@ QWidget* build_day_grid(CalendarVm& vm, aria::binding::BindingEngine& be,
         }
     };
     repaint();
-    subs.push_back(vm.days.on_any_change([repaint]() { repaint(); }));
+    subs.push_back(vm.days.observe([cells, &vm, repaint](const auto& change) {
+        if (change.kind == aria::ListChangeKind::Insert && change.item && change.index < cells->size()) {
+            paint_cell(vm, (*cells)[change.index], *change.item);
+        } else repaint();
+    }));
     return grid_;
 }
 

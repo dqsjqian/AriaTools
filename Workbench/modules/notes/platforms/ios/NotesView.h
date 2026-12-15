@@ -16,6 +16,7 @@ public:
     UIViewController* viewController() const { return vc_; }
 private:
     UIViewController* __weak vc_;
+    aria::Subscription list_sub_;
 };
 
 }  // namespace wb::notes::iosview

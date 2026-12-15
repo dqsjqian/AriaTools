@@ -134,6 +134,9 @@ static QGroupBox* build_file_crypto_group(ToolsVm& vm, aria::binding::BindingEng
     auto* encrypt = new QPushButton;
     auto* decrypt = new QPushButton;
     auto* status = new QLabel;
+    choose->setEnabled(vm.cryptoAvailable);
+    filePath->setEnabled(vm.cryptoAvailable);
+    passphrase->setEnabled(vm.cryptoAvailable);
     passphrase->setEchoMode(QLineEdit::Password);
     status->setWordWrap(true);
     fileRow->addWidget(filePath, 1);

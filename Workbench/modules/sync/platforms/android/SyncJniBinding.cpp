@@ -18,13 +18,15 @@ void subscribe_sync(aria::runtime::EventBus& bus, SyncVm& vm,
     bind_str(subs, "sync", "remote",     vm.remoteUrl);
     bind_str(subs, "sync", "branch",     vm.branch);
     bind_str(subs, "sync", "username",   vm.username);
-    bind_str(subs, "sync", "token",      vm.token);
+    // The shared UI property map must never contain the stored secret.
+    wb::jni::bind_bool(subs, "sync", "token_configured", vm.tokenConfigured);
+    bind_str(subs, "sync", "clear_token", vm.clearTokenLabel);
     // Labels (i18n).
     bind_str(subs, "sync", "data_dir",    vm.dataDirLabel);
     bind_str(subs, "sync", "remote_label",vm.remoteLabel);
     bind_str(subs, "sync", "branch_label",vm.branchLabel);
-    bind_str(subs, "sync", "username",    vm.usernameLabel);
-    bind_str(subs, "sync", "token",       vm.tokenLabel);
+    bind_str(subs, "sync", "username_label", vm.usernameLabel);
+    bind_str(subs, "sync", "token_label",    vm.tokenLabel);
     bind_str(subs, "sync", "save_config", vm.saveLabel);
     bind_str(subs, "sync", "sync_now",    vm.syncLabel);
     bind_str(subs, "sync", "pull",        vm.pullLabel);

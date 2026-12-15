@@ -1,0 +1,31 @@
+name: Checkout locked Aria
+description: Fetch the SDK at the exact commit in the application's dependency lock.
+runs:
+  using: composite
+  steps:
+    - name: Read the locked commit
+      id: pin
+      shell: python
+      run: |
+        import json, os, pathlib, re
+        dep = json.loads(pathlib.Path('dependencies.json').read_text(encoding='utf-8'))['dependencies']['aria']
+        revision = dep['resolved']['revision']
+        if dep['repo'] != 'dqsjqian/Aria' or not re.fullmatch('[0-9a-f]{40}', revision):
+            raise SystemExit('Invalid Aria source or revision')
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            print('revision=' + revision, file=output)
+    - uses: actions/checkout@v7
+      with:
+        repository: dqsjqian/Aria
+        ref: ${{ steps.pin.outputs.revision }}
+        path: build/aria-candidate
+        persist-credentials: false
+    - name: Verify the checkout
+      shell: python
+      env:
+        EXPECTED_REVISION: ${{ steps.pin.outputs.revision }}
+      run: |
+        import os, subprocess
+        actual = subprocess.check_output(['git', '-C', 'build/aria-candidate', 'rev-parse', 'HEAD'], text=True).strip()
+        if actual != os.environ['EXPECTED_REVISION']:
+            raise SystemExit('Aria checkout does not match dependencies.json')

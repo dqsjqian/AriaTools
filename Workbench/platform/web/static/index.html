@@ -14,6 +14,7 @@ body{font:15px system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 2
 <label>Tip % <input id="tip" type="number"></label>
 <label>People <input id="people" type="number" min="1"></label>
 <button id="round">Round up</button>
+<small id="status" role="status"></small>
 <div class="results">
 <div>Tip amount: <strong class="value" id="tipAmount">—</strong></div>
 <div>Total: <strong class="value" id="total">—</strong></div>
@@ -22,26 +23,98 @@ body{font:15px system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 2
 <p><small>Edits travel Browser → HTTP worker → C++ graph thread → Property. Derived values return through Computed → BindingEngine → REST/SSE.</small></p>
 </main>
 <script>
-const api='/aria';
-async function state(view){const r=await fetch(`${api}/state?view=${encodeURIComponent(view)}`);return (await r.json()).value}
-async function set(view,field,value){await fetch(`${api}/state`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({view,field,value})})}
-async function refresh(){
- const values=await Promise.all(['bill','tip_percent','people','tip_amount','total','per_person'].map(k=>state(`tipcalc.${k}`)));
- const [bill,tip,people,tipAmount,total,perPerson]=values;
- if(document.activeElement!==document.querySelector('#bill'))document.querySelector('#bill').value=bill;
- if(document.activeElement!==document.querySelector('#tip'))document.querySelector('#tip').value=tip;
- if(document.activeElement!==document.querySelector('#people'))document.querySelector('#people').value=people;
- document.querySelector('#tipAmount').textContent=Number(tipAmount).toFixed(2);
- document.querySelector('#total').textContent=Number(total).toFixed(2);
- document.querySelector('#perPerson').textContent=Number(perPerson).toFixed(2);
- // Round Up is only meaningful when there is something to round: the VM's
- // can_execute is (bill not integer) || (tip % 5 != 0). Mirror it here so the
- // button is visibly disabled instead of silently ignoring clicks.
- document.querySelector('#round').disabled = Number.isInteger(Number(bill)) && Number(tip)%5===0;
+const api = '/aria';
+const fields = new Map([
+  ['tipcalc.bill', ['bill', 'double']], ['tipcalc.tip_percent', ['tip', 'int']],
+  ['tipcalc.people', ['people', 'int']], ['tipcalc.tip_amount', ['tipAmount']],
+  ['tipcalc.total', ['total']], ['tipcalc.per_person', ['perPerson']]
+]);
+const round = document.querySelector('#round');
+const statusLine = document.querySelector('#status');
+const values = new Map();
+let live = false, reading = false, version = 0, pending = 0;
+let writes = Promise.resolve(), canRound = false, frame = 0;
+round.disabled = true;
+
+function paint() {
+  frame = 0;
+  if (pending || document.hidden) return;
+  for (const [view, value] of values) {
+    const [id, kind] = fields.get(view);
+    const node = document.querySelector(`#${id}`);
+    if (!kind) node.textContent = Number(value).toFixed(2);
+    else if (node !== document.activeElement) node.value = value;
+  }
+  round.disabled = !canRound;
 }
-for(const [id,key,kind] of [['bill','bill','double'],['tip','tip_percent','int'],['people','people','int']]){
- document.querySelector(`#${id}`).addEventListener('change',e=>set(`tipcalc.${key}`,kind,kind==='int'?Number.parseInt(e.target.value,10):Number(e.target.value)));
+function schedulePaint() {
+  if (!frame) frame = requestAnimationFrame(paint);
 }
-document.querySelector('#round').onclick=()=>fetch(`${api}/click`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({view:'tipcalc.round_up'})});
-refresh();setInterval(refresh,500);
+function accept({type, view, value}) {
+  if (type === 'enabled' && view === 'tipcalc.round_up') canRound = value === true;
+  else if (type === 'state' && fields.has(view)) values.set(view, value);
+  else return;
+  ++version;
+  schedulePaint();
+}
+
+// Each new SSE connection starts with the server's current snapshot. REST
+// is a fallback only; a late snapshot must never overwrite a newer event.
+async function refresh() {
+  if (live || reading || pending || document.hidden) return;
+  const start = version;
+  reading = true;
+  try {
+    const snapshots = await Promise.all([...fields.keys(), 'tipcalc.round_up'].map(async view => {
+      const r = await fetch(`${api}/state?view=${encodeURIComponent(view)}`, {signal: AbortSignal.timeout(8000)});
+      if (!r.ok) throw new Error('Read failed');
+      const data = await r.json();
+      return view === 'tipcalc.round_up' ? {type: 'enabled', view, value: data.enabled}
+                                       : {type: 'state', view, value: data.value};
+    }));
+    if (!live && version === start) {
+      snapshots.forEach(accept);
+      statusLine.textContent = '';
+    }
+  } catch (error) {
+    if (!live && version === start) statusLine.textContent = error.message;
+  } finally {
+    reading = false;
+  }
+}
+function mutate(path, payload) {
+  ++version;
+  ++pending;
+  writes = writes.then(async () => {
+    const r = await fetch(api + path, {method: 'POST', headers: {'content-type': 'application/json'},
+      body: JSON.stringify(payload), signal: AbortSignal.timeout(8000)});
+    if (!r.ok) throw new Error('Update failed');
+    statusLine.textContent = '';
+  }).catch(error => { statusLine.textContent = error.message; }).finally(() => {
+    if (--pending === 0) {
+      schedulePaint();
+      if (!live) refresh();
+    }
+  });
+}
+for (const [view, [id, field]] of fields) {
+  if (!field) continue;
+  const input = document.querySelector(`#${id}`);
+  input.addEventListener('change', () => {
+    if (input.value && input.validity.valid && Number.isFinite(input.valueAsNumber))
+      mutate('/state', {view, field, value: input.valueAsNumber});
+  });
+  input.addEventListener('blur', schedulePaint);
+}
+round.onclick = () => mutate('/click', {view: 'tipcalc.round_up'});
+if (typeof EventSource !== 'undefined') {
+  const stream = new EventSource(`${api}/stream`);
+  stream.onopen = () => { live = true; ++version; statusLine.textContent = ''; };
+  stream.onmessage = ({data}) => {
+    try { accept(JSON.parse(data)); } catch { /* ignore malformed envelopes */ }
+  };
+  stream.onerror = () => { live = false; refresh(); };
+} else refresh();
+setInterval(() => { if (!live) refresh(); }, 3000);
+document.addEventListener('visibilitychange', () => { if (live) schedulePaint(); else refresh(); });
 </script></body></html>

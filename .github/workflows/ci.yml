@@ -18,7 +18,7 @@ env:
   # to cp1252 and raises UnicodeEncodeError on them.
   PYTHONUTF8: "1"
   PYTHONIOENCODING: utf-8
-  # Check out the exact released Aria tag recorded in the dependency lock.
+  # Check out and verify the exact commit recorded in dependencies.json.
   # The explicit source path keeps every SDK build on that reviewed revision.
   ARIA_SDK_SOURCE: ${{ github.workspace }}/build/aria-candidate
   GCC_VERSION: "16"
@@ -41,12 +41,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Checkout pinned Aria SDK source
-        uses: actions/checkout@v7
-        with:
-          repository: dqsjqian/Aria
-          ref: v3.4.1
-          path: build/aria-candidate
-          persist-credentials: false
+        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace
@@ -67,12 +62,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Checkout pinned Aria SDK source
-        uses: actions/checkout@v7
-        with:
-          repository: dqsjqian/Aria
-          ref: v3.4.1
-          path: build/aria-candidate
-          persist-credentials: false
+        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace
@@ -99,12 +89,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Checkout pinned Aria SDK source
-        uses: actions/checkout@v7
-        with:
-          repository: dqsjqian/Aria
-          ref: v3.4.1
-          path: build/aria-candidate
-          persist-credentials: false
+        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: |
           $pythonExe = Join-Path $env:pythonLocation "python.exe"
@@ -180,12 +165,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Checkout pinned Aria SDK source
-        uses: actions/checkout@v7
-        with:
-          repository: dqsjqian/Aria
-          ref: v3.4.1
-          path: build/aria-candidate
-          persist-credentials: false
+        uses: ./.github/actions/checkout-aria
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -277,12 +257,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Checkout pinned Aria SDK source
-        uses: actions/checkout@v7
-        with:
-          repository: dqsjqian/Aria
-          ref: v3.4.1
-          path: build/aria-candidate
-          persist-credentials: false
+        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace
@@ -343,12 +318,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Checkout pinned Aria SDK source
-        uses: actions/checkout@v7
-        with:
-          repository: dqsjqian/Aria
-          ref: v3.4.1
-          path: build/aria-candidate
-          persist-credentials: false
+        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace
@@ -394,12 +364,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Checkout pinned Aria SDK source
-        uses: actions/checkout@v7
-        with:
-          repository: dqsjqian/Aria
-          ref: v3.4.1
-          path: build/aria-candidate
-          persist-credentials: false
+        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace

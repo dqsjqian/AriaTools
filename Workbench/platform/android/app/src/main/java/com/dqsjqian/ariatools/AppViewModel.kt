@@ -76,6 +76,7 @@ class AppViewModel : ViewModel() {
     /** Write a string property on the current module's VM (View→VM). */
     fun setText(moduleId: String, propName: String, value: String) {
         JniBridge.setProperty(moduleId, propName, value)
+        if (moduleId == "sync" && propName == "token") return
         // Optimistic local update so the UI feels responsive before the
         // C++ on_changed round-trip arrives (which confirms the write).
         onPropertyChanged(moduleId, propName, value)

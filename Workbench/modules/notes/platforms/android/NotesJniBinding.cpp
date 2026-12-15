@@ -21,12 +21,20 @@ void subscribe_notes(aria::runtime::EventBus& bus, NotesVm& vm,
     bind_str(subs, "notes", "delete",vm.deleteLabel);
     bind_str(subs, "notes", "title_placeholder", vm.titlePlaceholder);
     bind_str(subs, "notes", "body_placeholder",  vm.bodyPlaceholder);
-    // Note list: push as newline-joined titles.
+    // Keep IDs and titles together so duplicate titles select the right note.
+    bind_str(subs, "notes", "selectedId", vm.selectedId);
+    wb::jni::bind_bool(subs, "notes", "dirty", vm.dirty);
+    wb::jni::bind_bool(subs, "notes", "selected", vm.hasSelection);
+    bind_str(subs, "notes", "unsaved", vm.unsavedLabel);
+    bind_str(subs, "notes", "discard", vm.discardLabel);
+    bind_str(subs, "notes", "cancel", vm.cancelLabel);
     auto sync_notes = [&vm]() {
         std::string joined;
         for (const auto& n : vm.notes.snapshot()) {
             if (!joined.empty()) joined += "\n";
-            joined += n->title.empty() ? "(untitled)" : n->title;
+            auto title = vm.display_title(*n);
+            for (auto& c : title) if (c == '\n' || c == '\r') c = ' ';
+            joined += n->id + "\t" + title;
         }
         push_property("notes", "noteList", joined);
     };
@@ -37,7 +45,9 @@ void subscribe_notes(aria::runtime::EventBus& bus, NotesVm& vm,
 
 void set_notes_text(NotesVm& vm, const std::string& propName,
                     const std::string& value) {
-    if (propName == "editTitle") vm.editTitle.set(value);
+    if (propName == "selectId") vm.selectNote.execute(value);
+    else if (propName == "discardAndSelect") vm.discard_and_select(value);
+    else if (propName == "editTitle") vm.editTitle.set(value);
     else if (propName == "editBody")  vm.editBody.set(value);
 }
 

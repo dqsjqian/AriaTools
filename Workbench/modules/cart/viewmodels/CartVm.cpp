@@ -74,7 +74,7 @@ CartVm::CartVm(std::shared_ptr<aria::i18n::LocaleContext> locale, aria::runtime:
     // or bubbled item change into Computed with a monotonic Property revision.
     items_sub_ = items.on_any_change([this] {
         itemsRevision_.set(itemsRevision_.get() + 1);
-        bus_.publish(wb::shared::events::CartStateChanged{itemCount.get()});
+        bus_.publish(wb::shared::events::CartStateChanged{itemCount.get(), this});
     });
 }
 

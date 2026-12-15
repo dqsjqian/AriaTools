@@ -13,6 +13,8 @@ void subscribe_signup(aria::runtime::EventBus& bus, SignupVm& vm,
     bind_str(subs, "signup", "title", vm.title);
     bind_str(subs, "signup", "desc",  vm.desc);
     bind_str(subs, "signup", "submittedSummary", vm.submittedSummary);
+    wb::jni::bind_bool(subs, "signup", "valid", vm.form.is_valid);
+    bind_str(subs, "signup", "firstError", vm.form.first_error);
     // Per-field error messages.
     bind_str(subs, "signup", "username_error", vm.username.error);
     bind_str(subs, "signup", "email_error",    vm.email.error);

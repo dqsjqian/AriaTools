@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <resources>
     <string name="title">数据同步</string>
-    <string name="hint">把本地数据目录作为一个 git 仓库与你的私有 Gitee 仓库同步。仓库信息为你个人私有配置，Token 保存在本机安全存储，不写入明文。</string>
+    <string name="hint">同步演示不访问远端。配置与令牌仅在本次运行期间有效。切换目录不会迁移已有文件，请先保存草稿。</string>
+    <string name="config_failed">配置未应用，请检查数据目录或令牌存储。</string>
     <string name="data_dir">数据目录</string>
     <string name="remote">远程仓库</string>
     <string name="branch">分支</string>
     <string name="username">用户名</string>
     <string name="token">访问 Token</string>
+    <string name="clear_token">清除已保存的令牌</string>
     <string name="auto_sync">启用全自动同步（定时 + 条件触发）</string>
     <string name="save_config">保存配置</string>
-    <string name="config_saved">配置已保存</string>
+    <string name="config_saved">配置已应用，仅本次运行有效</string>
     <string name="sync_now">立即同步</string>
     <string name="pull">仅拉取</string>
     <string name="push">仅推送</string>

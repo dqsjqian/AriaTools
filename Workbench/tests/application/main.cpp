@@ -3,6 +3,11 @@
 #include "viewmodels/DashboardVm.h"
 #include "viewmodels/LoginVm.h"
 #include "viewmodels/SettingsVm.h"
+#include "viewmodels/NotesVm.h"
+#include "viewmodels/SignupVm.h"
+#include "viewmodels/SyncVm.h"
+#include "viewmodels/ToolsVm.h"
+#include "infra/ServiceFactories.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -62,12 +67,70 @@ int main(int argc, char** argv) {
         check(core.i18n().reload().has_value(), "repaired resources reload");
         core.load_modules();
         check(core.modules().size() == WB_EXPECTED_MODULES, "startup can retry without duplicate modules");
+        std::unique_ptr<wb::services::ICryptoService> stub(wb::services::make_stub_crypto_service());
+        auto unavailable = std::make_shared<wb::tools::ToolsService>(*stub, core.services().storage());
+        wb::tools::ToolsVm tools(locale, std::make_shared<wb::tools::ToolsModel>(unavailable));
+        check(!tools.encryptFile.can_execute() && !tools.decryptFile.can_execute(),
+              "both file commands are unavailable without a crypto provider");
+        const auto unavailable_hint = tools.fileStatus.get();
+        tools.encryptFile.execute();
+        tools.decryptFile.execute();
+        check(!unavailable_hint.empty() && tools.fileStatus.get() == unavailable_hint,
+              "direct calls leave the localized capability hint intact");
+        locale->set_language("en");
+        check(tools.fileStatus.get() != unavailable_hint, "crypto capability hint follows locale");
         auto cart = primary<wb::cart::CartVm>(core, "cart");
         auto dashboard = primary<wb::dashboard::DashboardVm>(core, "dashboard");
         check(cart && dashboard, "manifest provides typed primary VMs");
         check(dashboard && dashboard->mountedVm.get() == cart,
               "dashboard startup mount shares cached primary cart");
-        check(core.create_module_vm("cart") != cart, "fresh navigation VM stays independent of primary cache");
+        auto other = std::dynamic_pointer_cast<wb::cart::CartVm>(core.create_module_vm("cart"));
+        check(other && other != cart, "fresh navigation VM stays independent of primary cache");
+        auto notes = primary<wb::notes::NotesVm>(core, "notes");
+        auto second = core.create_module_vm("notes");
+        notes->activate();
+        notes->addNote.execute();
+        notes->editTitle = "draft";
+        const auto selected = notes->selectedId.get();
+        const auto initial = notes->notes.size();
+        cart->addItem.execute();
+        check(notes->notes.size() == initial + 1 && second != notes, "one operation creates one log per model");
+        notes->deactivate();
+        notes->activate();
+        check(notes->selectedId.get() == selected && notes->dirty.get() && notes->editTitle.get() == "draft",
+              "cart log and reactivation leave the editor untouched");
+        notes->saveNote.execute();
+        const auto log_id = notes->notes.at(0)->id;
+        notes->editTitle = "discard me";
+        notes->discard_and_select("missing");
+        check(notes->selectedId.get() == selected && notes->dirty.get(), "stale selection retains the draft");
+        notes->discard_and_select(log_id);
+        check(!notes->dirty.get() && notes->selectedId.get() == log_id, "explicit discard switches notes");
+        notes->selectNote.execute(selected);
+        check(notes->editTitle.get() == "draft", "discard does not overwrite the original note");
+        other->addItem.execute();
+        other->addItem.execute();
+        check(cart->itemCount.get() == 1 && dashboard->cartItemCount.get() == 1,
+              "only the primary cart controls the badge");
+        auto signup = primary<wb::signup::SignupVm>(core, "signup");
+        signup->submit.execute();
+        check(!signup->submit.can_execute() && signup->submittedSummary.get().empty(), "reject empty form");
+        signup->username.value = "一";
+        check(!signup->username.is_valid.get(), "one scalar is too short");
+        signup->username.value = "一二三四五六";
+        check(signup->username.is_valid.get(), "length is not a byte count");
+        auto sync = primary<wb::sync::SyncVm>(core, "sync");
+        sync->activate();
+        sync->token = "fixture";
+        sync->dataDir = (fixture / "alternate").string();
+        sync->saveConfig.execute();
+        check(core.services().storage().data_dir() == sync->dataDir.get(), "storage follows configuration");
+        check(sync->tokenConfigured.get(), "an applied token reports configured without exposing its value");
+        sync->token = "";
+        sync->saveConfig.execute();
+        sync->deactivate();
+        sync->activate();
+        check(sync->token.get().empty() && !sync->tokenConfigured.get(), "clearing the token removes the stored value");
         core.load_modules();
         check(primary<wb::cart::CartVm>(core, "cart") == cart, "repeated startup preserves primary state");
         core.context().mounts().set_enabled("dashboard.content", false);

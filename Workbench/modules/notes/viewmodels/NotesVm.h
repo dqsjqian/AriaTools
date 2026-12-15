@@ -40,6 +40,12 @@ public:
     aria::Property<std::string> addLabel;
     aria::Property<std::string> saveLabel;
     aria::Property<std::string> deleteLabel;
+    aria::Property<std::string> unsavedLabel;
+    aria::Property<std::string> discardLabel;
+    aria::Property<std::string> cancelLabel;
+
+    // Only after an explicit discard decision by the host view.
+    void discard_and_select(const std::string& id);
     aria::Property<std::string> titlePlaceholder;
     aria::Property<std::string> bodyPlaceholder;
 
@@ -53,10 +59,6 @@ private:
 
     std::shared_ptr<NotesModel> model_;
 
-    // Cross-module subscriptions (persist for the VM's lifetime, not in bag()).
-    aria::Subscription cart_add_sub_;
-    aria::Subscription cart_qty_sub_;
-    aria::Subscription cart_order_sub_;
     aria::i18n::TextBindings texts_{locale_, "notes"};  // last
 };
 

@@ -4,6 +4,9 @@
 //
 #include "infra/storage/IStorageService.h"
 
+#include <atomic>
+#include <chrono>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -37,10 +40,25 @@ public:
         fs::path full = fs::path(dataDir_) / relPath;
         std::error_code ec;
         fs::create_directories(full.parent_path(), ec);
-        std::ofstream out(full, std::ios::binary | std::ios::trunc);
+        if (ec) return false;
+        static std::atomic<unsigned long> sequence{0};
+        auto tmp = full;
+        tmp += ".tmp-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())
+             + "-" + std::to_string(sequence.fetch_add(1));
+#ifdef _WIN32
+        std::FILE* out = nullptr;
+        if (_wfopen_s(&out, tmp.c_str(), L"wbx") != 0) return false;
+#else
+        auto* out = std::fopen(tmp.c_str(), "wbx");
+#endif
         if (!out) return false;
-        out << content;
-        return static_cast<bool>(out);
+        const bool written = std::fwrite(content.data(), 1, content.size(), out) == content.size();
+        if (std::fclose(out) == 0 && written) {
+            fs::rename(tmp, full, ec);
+            if (!ec) return true;
+        }
+        fs::remove(tmp, ec);
+        return false;
     }
 
     bool remove(const std::string& relPath) override {

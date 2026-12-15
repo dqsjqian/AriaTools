@@ -25,7 +25,7 @@ void subscribe_tipcalc(aria::runtime::EventBus& bus, TipCalcVm& vm,
     bind_str(subs, "tipcalc", "tip_label",    vm.tipLabel);
     bind_str(subs, "tipcalc", "people_label", vm.peopleLabel);
     bind_str(subs, "tipcalc", "tip_amount",   vm.tipAmountText);
-    bind_str(subs, "tipcalc", "total",        vm.totalText);
+    bind_str(subs, "tipcalc", "total_label",  vm.totalText);
     bind_str(subs, "tipcalc", "per_person",   vm.perPersonText);
     bind_str(subs, "tipcalc", "round_up",     vm.roundUpText);
 }

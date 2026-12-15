@@ -71,6 +71,7 @@ DashboardVm::DashboardVm(wb::module_api::ModuleContext& ctx)
             // Adopt the CURRENT count from the cart module — NOT a running
             // sum. A running sum goes stale when items are removed (the
             // counting bug: deleting a cart item didn't decrement the badge).
+            if (ev.origin && ctx_.views().get("cart").get() != ev.origin) return;
             cartItemCount.set(ev.itemCount);
             if (ev.itemCount == 0) {
                 cartBadge.set(locale_->tr("dashboard", "cart_empty"));

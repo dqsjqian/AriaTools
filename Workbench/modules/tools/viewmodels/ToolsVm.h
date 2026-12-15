@@ -39,7 +39,8 @@ public:
     aria::Command<> jsonFormat;
     aria::Command<> jsonMinify;
 
-    // File encryption/decryption
+    // The platform provider is fixed for the VM lifetime.
+    const bool cryptoAvailable;
     aria::Property<std::string> filePath;
     aria::Property<std::string> passphrase;
     aria::Property<std::string> fileStatus;

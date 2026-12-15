@@ -132,21 +132,14 @@ std::string note_path(const NoteId& id) {
 NotesResult<NoteList> MarkdownNotesService::load_all() {
     storage_.ensure_dir(std::string(kNotesDir));
     NoteList notes;
+    std::string skipped;
     for (const auto& file : storage_.list(std::string(kNotesDir))) {
         if (!file.ends_with(".md")) continue;
-        auto content = storage_.read_text(std::string(kNotesDir) + "/" + file);
-        if (!content) {
-            return NotesResult<NoteList>::failure(
-                NotesError::ReadFailed, "failed to read " + file);
-        }
-        auto parsed = parse(*content);
+        auto parsed = load(file.substr(0, file.size() - 3));
         if (!parsed.ok()) {
-            return NotesResult<NoteList>::failure(
-                parsed.error, file + ": " + parsed.message);
-        }
-        if (file != parsed.value.id + ".md") {
-            return NotesResult<NoteList>::failure(
-                NotesError::InvalidData, file + ": id does not match filename");
+            if (!skipped.empty()) skipped += ", ";
+            skipped += file;
+            continue;
         }
         notes.push_back(std::move(parsed.value));
     }
@@ -154,7 +147,9 @@ NotesResult<NoteList> MarkdownNotesService::load_all() {
         if (lhs.updatedAt != rhs.updatedAt) return lhs.updatedAt > rhs.updatedAt;
         return lhs.id < rhs.id;
     });
-    return NotesResult<NoteList>::success(std::move(notes));
+    auto result = NotesResult<NoteList>::success(std::move(notes));
+    if (!skipped.empty()) result.message = "Skipped unreadable notes: " + skipped;
+    return result;
 }
 
 NotesResult<Note> MarkdownNotesService::load(const NoteId& id) {

@@ -91,17 +91,20 @@ bool parse_dt(std::string_view value, int& y, int& mo, int& d,
     y  = to_int(value.substr(0, 4));
     mo = to_int(value.substr(4, 2));
     d  = to_int(value.substr(6, 2));
-    if (y < 0 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
-    if (value.size() >= 15 && value[8] == 'T') {
+    if (y <= 0 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+    const bool leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+    constexpr int lengths[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (d > lengths[mo - 1] + (mo == 2 && leap ? 1 : 0)) return false;
+    if (value.size() != 8) {
+        if ((value.size() != 15 && !(value.size() == 16 && value.back() == 'Z')) ||
+            value[8] != 'T') return false;
         const int hh = to_int(value.substr(9, 2));
         const int mi = to_int(value.substr(11, 2));
-        if (hh >= 0 && mi >= 0) {
-            char buf[6];
-            std::snprintf(buf, sizeof(buf), "%02d:%02d", hh, mi);
-            hhmm = buf;
-            allDay = false;
-            return true;
-        }
+        const int ss = to_int(value.substr(13, 2));
+        if (hh < 0 || hh > 23 || mi < 0 || mi > 59 || ss < 0 || ss > 60) return false;
+        hhmm = std::string(value.substr(9, 2)) + ":" + std::string(value.substr(11, 2));
+        allDay = false;
+        return true;
     }
     allDay = true;
     hhmm.clear();
@@ -127,35 +130,41 @@ CalendarResult<EventList> CalendarService::parse_ics(std::string_view text,
     EventList events;
     const auto lines = unfold_lines(text);
 
+    if (lines.size() < 2 || lines.front() != "BEGIN:VCALENDAR" || lines.back() != "END:VCALENDAR")
+        return CalendarResult<EventList>::failure(CalendarError::InvalidData, "incomplete calendar");
     bool inEvent = false;
     CalendarEvent cur;
     for (const auto& raw : lines) {
         std::string name, value;
         split_prop(raw, name, value);
         if (name == "BEGIN" && value == "VEVENT") {
+            if (inEvent) return CalendarResult<EventList>::failure(CalendarError::ParseFailed, "nested event");
             inEvent = true; cur = CalendarEvent{}; cur.source = source; cur.allDay = true;
             continue;
         }
         if (name == "END" && value == "VEVENT") {
-            if (inEvent && cur.startYear != 0) {
-                if (cur.endYear == 0) {  // No DTEND -> same day as start
-                    cur.endYear = cur.startYear; cur.endMonth = cur.startMonth; cur.endDay = cur.startDay;
-                }
-                events.push_back(std::move(cur));
+            if (!inEvent || !cur.startYear)
+                return CalendarResult<EventList>::failure(CalendarError::ParseFailed, "event without a start");
+            if (!cur.endYear) {
+                cur.endYear = cur.startYear; cur.endMonth = cur.startMonth; cur.endDay = cur.startDay;
             }
+            events.push_back(std::move(cur));
             inEvent = false;
             continue;
         }
         if (!inEvent) continue;
         if (name == "UID") cur.uid = value;
         else if (name == "SUMMARY") cur.summary = value;
-        else if (name == "DTSTART")
-            parse_dt(value, cur.startYear, cur.startMonth, cur.startDay, cur.allDay, cur.startTime);
-        else if (name == "DTEND") {
+        else if (name == "DTSTART") {
+            if (cur.startYear || !parse_dt(value, cur.startYear, cur.startMonth, cur.startDay, cur.allDay, cur.startTime))
+                return CalendarResult<EventList>::failure(CalendarError::ParseFailed, "invalid event start");
+        } else if (name == "DTEND") {
             bool tmpAll; std::string tmpHH;
-            parse_dt(value, cur.endYear, cur.endMonth, cur.endDay, tmpAll, tmpHH);
+            if (cur.endYear || !parse_dt(value, cur.endYear, cur.endMonth, cur.endDay, tmpAll, tmpHH))
+                return CalendarResult<EventList>::failure(CalendarError::ParseFailed, "invalid event end");
         }
     }
+    if (inEvent) return CalendarResult<EventList>::failure(CalendarError::ParseFailed, "unterminated event");
     return CalendarResult<EventList>::success(std::move(events));
 }
 
@@ -253,12 +262,11 @@ CalendarResult<EventList> CalendarService::refresh(const Subscription& sub) {
             resp.error.empty() ? ("http status " + std::to_string(resp.status)) : resp.error);
     }
 
-    // Write cache (failure is non-fatal; in-memory content is still parsed).
-    storage_.ensure_dir(std::string(kCacheDir));
-    storage_.write_text(std::string(kCacheDir) + "/" + sub.id + ".ics", resp.body);
-
     auto parsed = parse_ics(resp.body, sub.id);
     if (!parsed.ok()) return parsed;
+    storage_.ensure_dir(std::string(kCacheDir));
+    if (!storage_.write_text(std::string(kCacheDir) + "/" + sub.id + ".ics", resp.body))
+        return CalendarResult<EventList>::failure(CalendarError::WriteFailed, "cache write failed");
 
     // Update lastFetched.
     Subscription updated = sub;

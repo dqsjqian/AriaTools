@@ -65,7 +65,7 @@ object JniBridge {
     /** A C++ ViewModel property changed. */
     @JvmStatic
     fun onPropertyChanged(moduleId: String, propName: String, newValue: String?) {
-        Log.d(TAG, "property: $moduleId.$propName = $newValue")
+        // Property values may contain secrets or private notes. Never log them.
         viewModel?.onPropertyChanged(moduleId, propName, newValue ?: "")
     }
 

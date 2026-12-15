@@ -59,7 +59,10 @@ private fun FieldWithError(
     OutlinedTextField(
         value = props["$MOD.$fieldKey"] ?: "",
         onValueChange = { vm.setText(MOD, fieldKey, it) },
-        label = { Text(props["$MOD.$labelKey"] ?: labelKey.replaceFirstChar { it.uppercase() }) },
+        label = { Text(props["$MOD.${labelKey}_label"] ?: labelKey.replaceFirstChar { it.uppercase() }) },
+        visualTransformation = if (fieldKey == "password" || fieldKey == "confirm")
+            androidx.compose.ui.text.input.PasswordVisualTransformation()
+        else androidx.compose.ui.text.input.VisualTransformation.None,
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
         isError = error.isNotEmpty(),
@@ -69,6 +72,7 @@ private fun FieldWithError(
 
 @Composable
 private fun SubmitSection(vm: AppViewModel, props: Map<String, String>) {
-    Button(onClick = { vm.execute(MOD, "submit") }, modifier = Modifier.fillMaxWidth()) { Text(props["$MOD.submit"] ?: "Submit") }
+    props["$MOD.firstError"]?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    Button(onClick = { vm.execute(MOD, "submit") }, enabled = props["$MOD.valid"] == "1", modifier = Modifier.fillMaxWidth()) { Text(props["$MOD.submit"] ?: "Submit") }
     Text(props["$MOD.submittedSummary"] ?: props["$MOD.unregistered"] ?: "", style = MaterialTheme.typography.bodyMedium)
 }

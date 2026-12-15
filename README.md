@@ -9,8 +9,8 @@
 一份 C++23 核心，驱动 Qt / iOS / Android / Web 四个 View 壳
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![源码版本](https://img.shields.io/badge/AriaTools-v1.2.1-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
-[![Framework](https://img.shields.io/badge/Aria-v3.4.1-blueviolet.svg)](https://github.com/dqsjqian/Aria)
+[![源码版本](https://img.shields.io/badge/AriaTools-v1.3.0-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Framework](https://img.shields.io/badge/Aria-v3.4.2-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Qt6%20%7C%20iOS%20%7C%20Android%20%7C%20Web-lightgrey.svg)](#)
 
@@ -241,7 +241,7 @@ python scripts/build.py --test
 
 默认从 `dependencies.json` 的已解析锁准备源码和 SDK；构建不自动选择新版本。`FORGEDEPS_HOME` 可覆盖已注册工作区。源码位于工作区 `sources/`，Aria 和第三方产物位于 `build/<name>/<target>/`；应用直接链接此处，每个目标只保留当前产物。版本、编译器、ABI、源码或配方变化会触发显式构建替换，失败保留旧产物。
 
-本工程使用 Aria 3.4.1 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.1.11 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
+本工程使用 Aria 3.4.2 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.1.11 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
 
 `--aria-root /path/to/Aria`（CMake 的 `ARIA_DIR`，Tutorial 为 `ARIA_ROOT`）提供可编辑源码；其内容仍被哈希并编译进共享 SDK，不再嵌入应用子目录。Qt、NDK 和 Apple SDK 由用户安装，实际工具链与 Qt 内容进入产物身份。更新版本使用 `scripts/ci/update_dependencies.py`，审查并提交锁文件。
 
@@ -256,7 +256,8 @@ Python 入口持有配置、编译、测试和部署所需的消费锁。手工�
 python scripts/build.py --platform qt                 # configure + build（Release；macOS 自动用 Homebrew Qt）
 python scripts/build.py run --platform qt             # 构建后直接启动
 python scripts/build.py probe --platform qt           # 构建 + 校验所有模块与 Qt View
-python scripts/build.py --platform qt --test          # 构建 + 主应用与六个模块测试
+python scripts/build.py --platform qt --quick-test    # 本地：运行主工程回归，不重复构建六个独立模块工程
+python scripts/build.py --platform qt --test          # 完整：主工程回归 + 六个独立模块工程测试
 python scripts/build.py --platform qt --config Debug  # Debug（独立构建目录）
 ```
 

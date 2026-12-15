@@ -22,10 +22,11 @@ QLabel* make_info(const QString& text, QWidget* parent) {
 
 namespace {
 
-std::vector<std::shared_ptr<aria::adapters::qt6::QtView>>& view_keepalive() {
-    static std::vector<std::shared_ptr<aria::adapters::qt6::QtView>> v;
-    return v;
-}
+class ViewOwner final : public QObject {
+public:
+    explicit ViewOwner(QObject* widget) : QObject(widget), view(widget) {}
+    aria::adapters::qt6::QtView view;
+};
 
 /// Subscription bag as a child QObject of the owner: owner destroyed -> bag destroyed -> subscriptions released.
 class QtSubBag : public QObject {
@@ -37,10 +38,8 @@ public:
 }  // namespace
 
 aria::adapters::qt6::QtView& view_for(QObject* w) {
-    auto v = std::make_shared<aria::adapters::qt6::QtView>(w);
-    auto& ref = *v;
-    view_keepalive().push_back(std::move(v));
-    return ref;
+    // A child outlives the widget's destroyed signal, not the entire process.
+    return (new ViewOwner(w))->view;
 }
 
 std::vector<aria::Subscription>& subs_attached_to(QObject* owner) {

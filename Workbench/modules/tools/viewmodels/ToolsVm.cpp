@@ -21,17 +21,18 @@ ToolsVm::ToolsVm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_
       jsonStatus(""),
       jsonFormat([this] { apply_json_result_(model_->format_json(jsonInput.get())); }),
       jsonMinify([this] { apply_json_result_(model_->minify_json(jsonInput.get())); }),
+      cryptoAvailable(model->crypto_available()),
       filePath(""),
       passphrase(""),
       fileStatus(""),
       encryptFile([this] {
           apply_file_result_(model_->encrypt_file(filePath.get(), passphrase.get()),
                              "encrypt_success");
-      }),
+      }, [this] { return cryptoAvailable; }),
       decryptFile([this] {
           apply_file_result_(model_->decrypt_file(filePath.get(), passphrase.get()),
                              "decrypt_success");
-      }),
+      }, [this] { return cryptoAvailable; }),
       model_(std::move(model))
 {
     texts_.text(title,            "title");
@@ -47,6 +48,7 @@ ToolsVm::ToolsVm(std::shared_ptr<aria::i18n::LocaleContext> locale, std::shared_
     texts_.text(formatLabel,      "format");
     texts_.text(minifyLabel,      "minify");
     texts_.text(fileGroup,        "file_group");
+    if (!cryptoAvailable) texts_.text(fileStatus, "crypto_unavailable");
     texts_.text(chooseFileLabel,  "choose_file");
     texts_.text(passphraseLabel,  "passphrase");
     texts_.text(encryptFileLabel, "encrypt_file");

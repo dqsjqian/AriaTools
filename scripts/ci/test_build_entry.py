@@ -144,6 +144,14 @@ class BuildEntryTests(unittest.TestCase):
             self.assertIn("-DWORKBENCH_TARGET_QT=OFF", row)
             self.assertIn("-DARIA_DEPENDENCIES_OFFLINE=ON", row)
 
+    def test_quick_test_keeps_assembled_tests_without_standalone_builds(self):
+        self.layout("tools")
+        commands = self.plan("--platform", "web", "--quick-test", "--offline")
+        self.assertIn("-DWORKBENCH_BUILD_TESTS=ON", commands[0])
+        self.assertEqual([row[0] for row in commands], ["cmake", "cmake", "ctest"])
+        self.assertIn("--no-tests=error", commands[-1])
+        self.assertNotIn("module-tests", str(commands))
+
     def test_tools_test_cannot_disable_application_regressions(self):
         self.layout("tools")
         with self.assertRaisesRegex(ValueError, "WORKBENCH_BUILD_TESTS"):
@@ -405,6 +413,9 @@ class BuildEntryTests(unittest.TestCase):
         with mock.patch.object(build, "android_toolchain", side_effect=lambda root, field: versions[field]), \
              mock.patch.dict(build.os.environ, {}, clear=True):
             commands = self.plan("--platform", "android", "--android-sdk", str(sdk), "--apk")
+            offline = self.plan("--platform", "android", "--android-sdk", str(sdk), "--apk", "--offline")
+        self.assertEqual(offline[3][-1], "check")
+        self.assertIn("--offline", offline[4])
         configure = commands[0]
         self.assertEqual(configure[0], str(tools / "cmake"))
         self.assertEqual(Path(configure[configure.index("-B") + 1]), (self.root / "build/platforms/android").resolve())
