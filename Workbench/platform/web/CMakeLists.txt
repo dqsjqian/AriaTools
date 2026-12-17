@@ -1,3 +1,4 @@
+find_package(Mira 1.6.0 CONFIG REQUIRED COMPONENTS client)
 add_executable(workbench_web main.cpp)
 
 # Align with the Qt shell: drop the exe into ${CMAKE_BINARY_DIR}/bin so it sits
@@ -15,8 +16,7 @@ target_link_libraries(workbench_web PRIVATE
     aria::http
     aria::runtime
     aria::binding
-    Mira::transport
-    Mira::http    # Aria 的 Mira 依赖是 PRIVATE，probe 自检直用其客户端
+    Mira::client    # Aria 的 Mira 依赖是 PRIVATE，probe 自检直用其客户端
 )
 
 target_compile_features(workbench_web PRIVATE cxx_std_23)

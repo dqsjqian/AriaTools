@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2 — 2026-12-17
+
+- Use Mira 1.6.0 for the Workbench Web probe. The five-second timeout now covers the entire request, including reading the response. Limit each reply to 1 MiB.
+- Pin the refreshed Aria 3.5.0 release alongside Mira 1.6.0.
+
 ## 1.3.1 — 2026-12-17
 
 - Use Aria 3.5.0's `FeatureProvider` for Workbench pages while retaining the `ViewModelProvider` fallback for older SDKs.

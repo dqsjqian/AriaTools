@@ -7,7 +7,7 @@
 [Aria](https://github.com/dqsjqian/Aria) · Qt 6 / iOS / Android / Web
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![Source version](https://img.shields.io/badge/AriaTools-v1.3.1-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Source version](https://img.shields.io/badge/AriaTools-v1.3.2-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
 [![Framework](https://img.shields.io/badge/Aria-v3.5.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 

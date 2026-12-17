@@ -6,12 +6,9 @@
 #include "aria/runtime/dispatcher.hpp"
 #include "aria/runtime/dispatcher_executor.hpp"
 
+#include <mira/client/http.hpp>
 #include <mira/core/event_loop.hpp>
 #include <mira/core/task.hpp>
-#include <mira/http/client.hpp>
-#include <mira/http/message.hpp>
-#include <mira/transport/endpoint.hpp>
-#include <mira/transport/tcp.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -20,7 +17,9 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <utility>
 
 namespace {
 
@@ -55,47 +54,31 @@ HttpReply blocking_request(unsigned short port, const char* method,
         return reply;
     }
 
-    auto exchange = [&](EventLoop& loop_ref) -> Task<void> {
-        auto socket = co_await transport::tcp::connect(
-            loop_ref, transport::Endpoint::loopback(port), {},
-            OperationOptions{.deadline = EventLoop::Clock::now() + std::chrono::seconds{5}});
-        if (!socket) {
-            reply.error = "connect failed: " + socket.error().message();
-            co_return;
-        }
-
-        http::Request request;
+    auto http_client = client::HttpClient::create(*loop, {});
+    if (!http_client) {
+        reply.error = "client creation failed: " + http_client.error().message();
+        return reply;
+    }
+    auto exchange = [&]() -> Task<void> {
+        client::FetchRequest request;
+        request.url = "http://127.0.0.1:" + std::to_string(port) + std::string(target);
         request.method = http::method_from_token(method);
-        request.target = std::string(target);
-        request.version = http::Version::http_1_1;
-        request.headers.append("Host", "127.0.0.1");
-        request.headers.append("Connection", "close");
         if (!body.empty()) {
             request.headers.append("Content-Type", "application/json");
+            request.body = body;
         }
-        const std::span<const std::byte> body_bytes{
-            reinterpret_cast<const std::byte*>(body.data()), body.size()};
-
-        http::ClientConnection<transport::tcp::Socket> client{*socket, {}};
-        auto started = co_await client.start(request, body_bytes, {});
-        if (!started) {
-            reply.error = "request failed: " + started.error().message();
+        auto response = co_await http_client->request(
+            std::move(request), {.timeout = std::chrono::seconds{5}, .max_response_bytes = 1024 * 1024});
+        if (!response) {
+            reply.error = "request failed: " + response.error().message();
             co_return;
         }
-        reply.status = static_cast<long>(client.response().status);
-        for (;;) {
-            auto chunk = co_await client.read_body();
-            if (!chunk) {
-                reply.error = "read failed: " + chunk.error().message();
-                co_return;
-            }
-            if (chunk->empty()) break;
-            reply.body.append(reinterpret_cast<const char*>(chunk->data()), chunk->size());
-        }
+        reply.status = static_cast<long>(response->status);
+        reply.body = std::move(response->body);
     };
-
-    Task<void> root = exchange(*loop);
-    (void)loop->run_until_complete(std::move(root));
+    if (!loop->run_until_complete(exchange())) {
+        return {0, {}, "EventLoop execution failed"};
+    }
     return reply;
 }
 
