@@ -240,7 +240,7 @@ python scripts/build.py --test
 
 默认从 `dependencies.json` 的已解析锁准备源码和 SDK；构建不自动选择新版本。`FORGEDEPS_HOME` 可覆盖已注册工作区。源码位于工作区 `sources/`，Aria 和第三方产物位于 `build/<name>/<target>/`；应用直接链接此处，每个目标只保留当前产物。版本、编译器、ABI、源码或配方变化会触发显式构建替换，失败保留旧产物。
 
-本工程使用 Aria 3.5.0 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.1.11 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
+本工程使用 Aria 3.5.0 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.1.12 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
 
 `--aria-root /path/to/Aria`（CMake 的 `ARIA_DIR`，Tutorial 为 `ARIA_ROOT`）提供可编辑源码；其内容仍被哈希并编译进共享 SDK，不再嵌入应用子目录。Qt、NDK 和 Apple SDK 由用户安装，实际工具链与 Qt 内容进入产物身份。更新版本使用 `scripts/ci/update_dependencies.py`，审查并提交锁文件。
 
