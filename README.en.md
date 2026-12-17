@@ -1,22 +1,15 @@
-<div align="center">
+<h1 align="center"><img src="images/readme-hero.svg" width="100%" alt="AriaTools · One workbench. Four hosts."></h1>
 
-# ✦ AriaTools
+<p align="center"><strong>Follow one module from its shared C++ logic to Qt, iOS, Android and the web.</strong></p>
 
-[Complete dependency update guide](docs/dependency-updates.en.md) — Version pins, selective updates, offline use, rollback and commit steps.
+[简体中文](README.md)　·　[Quick start](#guide-quick-start)　·　[Modules](#guide-modules)　·　[Screenshots](#guide-screenshots)　·　[Dependencies](docs/dependency-updates.en.md)
 
-**Aria's cross-platform MVVM best practice** · plugin-based · modular · zero-logic views
-
-One C++23 core, four platform view shells: Qt / iOS / Android / Web
+[Aria](https://github.com/dqsjqian/Aria) · Qt 6 / iOS / Android / Web
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![Source version](https://img.shields.io/badge/AriaTools-v1.3.0-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
-[![Framework](https://img.shields.io/badge/Aria-v3.4.2-blueviolet.svg)](https://github.com/dqsjqian/Aria)
+[![Source version](https://img.shields.io/badge/AriaTools-v1.3.1-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Framework](https://img.shields.io/badge/Aria-v3.5.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Qt6%20%7C%20iOS%20%7C%20Android%20%7C%20Web-lightgrey.svg)](#)
-
-[English](README.en.md) | [简体中文](README.md)
-
-</div>
 
 See the [Workbench architecture guide](Workbench/docs/ARCHITECTURE.md) for directory responsibilities and module layering.
 
@@ -79,6 +72,8 @@ AriaTools/
 C++ VM (aria::Property) → on_changed → JNI callback → Kotlin StateFlow → Compose recomposition
 ```
 
+<a id="guide-modules"></a>
+
 ## 📦 Modules (17)
 
 | Module | Purpose | Aria capabilities demonstrated |
@@ -135,6 +130,8 @@ if (auto m = ctx.mounts().resolve(DashboardSlots::kContent)) {
 - **Registrations are handles**: providing the same slot twice throws `std::invalid_argument` and rolls the whole startup back; releasing the handle revokes the contribution
 - **Shared instance**: the mounted VM is the provider's PRIMARY instance, so the mounted UI and the module's tab show/edit the same data; Android side-channel command routing works with zero changes
 - **Orthogonal to navigation**: navigation pushes a fresh page instance (returnable); mounting is a resident shared panel. The dashboard demonstrates both at once (mounted cart + modal/window navigation)
+
+<a id="guide-screenshots"></a>
 
 ## 🖼 Cross-platform screenshots
 
@@ -204,6 +201,8 @@ overriding the selected configuration, source or platform. Existing build caches
 are checked for compiler, toolchain, architecture and dependency-path conflicts
 before fetching or configuring; choose another build directory on conflict.
 
+<a id="guide-quick-start"></a>
+
 ## 🚀 Quick Start
 
 Install the build tools and register one workspace shared by your projects:
@@ -216,7 +215,7 @@ python scripts/build.py --test
 
 Builds use the recorded `dependencies.json` selection without selecting new releases. `FORGEDEPS_HOME` overrides the registered workspace. Sources live in `sources/`; Aria and third-party SDKs live in `build/<name>/<target>/`. Applications link those prefixes directly. Each target keeps one current artifact; changes to versions, compilers, ABI, source contents or recipes rebuild it transactionally and preserve the previous artifact on failure.
 
-This project uses Aria 3.4.2's `aria::i18n` and `aria::app`, configured by ForgeRecipes 0.1.11. Build tooling is pinned in `requirements-build.txt`; the Aria source version and revision are pinned in `dependencies.json`.
+This project uses Aria 3.5.0's `aria::i18n` and `aria::app`, configured by ForgeRecipes 0.1.11. Build tooling is pinned in `requirements-build.txt`; the Aria source version and revision are pinned in `dependencies.json`.
 
 `--aria-root /path/to/Aria` (CMake `ARIA_DIR`, or Tutorial `ARIA_ROOT`) selects editable sources which are still content-hashed and built into the shared SDK. Qt, NDK and Apple SDKs are installed separately; actual toolchain and Qt contents participate in artifact identity. Use `scripts/ci/update_dependencies.py` to change versions, then review and commit the lock.
 

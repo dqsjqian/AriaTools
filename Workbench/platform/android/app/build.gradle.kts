@@ -33,8 +33,8 @@ android {
         applicationId = "com.dqsjqian.ariatools"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.3.0"
+        versionCode = 8
+        versionName = "1.3.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

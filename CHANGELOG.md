@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 — 2026-12-17
+
+- Use Aria 3.5.0's `FeatureProvider` for Workbench pages while retaining the `ViewModelProvider` fallback for older SDKs.
+- Refresh the English and Chinese guides with direct links to setup, modules and screenshots.
+
 ## 1.3.0 — 2026-12-15
 
 - Preserve drafts across background events and folder changes. Ask before switching away from a modified note and name unreadable notes on reload.

@@ -21,8 +21,8 @@
 #                                   the .a archives produced here.
 # ============================================================================
 cmake_minimum_required(VERSION 3.21)
-project(workbench VERSION 1.3.0 LANGUAGES CXX)
-set(WB_BUILD_NUMBER 4)
+project(workbench VERSION 1.3.1 LANGUAGES CXX)
+set(WB_BUILD_NUMBER 5)
 
 set(ARIA_DEPENDENCIES_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../dependencies.json" CACHE FILEPATH
     "Shared dependency requests and resolved versions")

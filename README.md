@@ -1,22 +1,15 @@
-<div align="center">
+<h1 align="center"><img src="images/readme-hero.svg" width="100%" alt="AriaTools · 从一个模块看懂应用装配：同一套业务逻辑如何接入 Qt、iOS、Android 和 Web。"></h1>
 
-# ✦ AriaTools
+<p align="center"><strong>从一个模块看懂应用装配：同一套业务逻辑如何接入 Qt、iOS、Android 和 Web。</strong></p>
 
-[依赖更新完整指南](docs/dependencies.md) — 版本固定、选择性更新、离线、回退与提交步骤。
+[English](README.en.md)　·　[快速开始](#guide-quick-start)　·　[模块清单](#guide-modules)　·　[跨端截图](#guide-screenshots)　·　[依赖与回退](docs/dependencies.md)
 
-**Aria 的跨平台 MVVM 最佳实践** · 插件化 · 模块化 · View 零逻辑
-
-一份 C++23 核心，驱动 Qt / iOS / Android / Web 四个 View 壳
+[Aria](https://github.com/dqsjqian/Aria) · Qt 6 / iOS / Android / Web
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![源码版本](https://img.shields.io/badge/AriaTools-v1.3.0-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
-[![Framework](https://img.shields.io/badge/Aria-v3.4.2-blueviolet.svg)](https://github.com/dqsjqian/Aria)
+[![源码版本](https://img.shields.io/badge/AriaTools-v1.3.1-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Framework](https://img.shields.io/badge/Aria-v3.5.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Qt6%20%7C%20iOS%20%7C%20Android%20%7C%20Web-lightgrey.svg)](#)
-
-[English](README.en.md) | [简体中文](README.md)
-
-</div>
 
 目录职责与模块内分层见 [Workbench 架构说明](Workbench/docs/ARCHITECTURE.md)。
 
@@ -81,6 +74,8 @@ AriaTools/
 C++ VM（aria::Property）→ on_changed → JNI 回调 → Kotlin StateFlow → Compose 重组
 ```
 
+<a id="guide-modules"></a>
+
 ## 📦 模块清单（17）
 
 | 模块 | 说明 | 演示的 Aria 能力 |
@@ -99,6 +94,8 @@ C++ VM（aria::Property）→ on_changed → JNI 回调 → Kotlin StateFlow →
 | wizard | 注册向导 | 多步表单状态机（3 子 VM + Navigator） |
 | frameworklab | 框架能力实验室 | ObservableList + FilteredList + Selection / Property → Computed 派生链 / GraphInspector 快照 |
 | echo | 热插拔演示 | 最小化模块模板 |
+
+<a id="guide-screenshots"></a>
 
 ## 🖼 跨端截图
 
@@ -229,6 +226,8 @@ if (auto m = ctx.mounts().resolve(DashboardSlots::kContent)) {
 
 macOS 的 `--arch x86_64` / `--arch arm64` 同时选择应用和模块测试的实际目标架构；Visual Studio 使用 `--generator-platform x64`（或 `ARM64`）。`--cmake-arg=-DNAME[:TYPE]=VALUE` 只补充 CMake 定义，不能覆盖入口已选择的配置、源码或平台。复用 `--build-dir` 时会先检查已有编译器、工具链、架构和依赖路径；冲突需另选目录，原缓存不会删除。
 
+<a id="guide-quick-start"></a>
+
 ## 🚀 快速开始
 
 安装构建工具后，注册一个可供所有项目共享的工作区：
@@ -241,7 +240,7 @@ python scripts/build.py --test
 
 默认从 `dependencies.json` 的已解析锁准备源码和 SDK；构建不自动选择新版本。`FORGEDEPS_HOME` 可覆盖已注册工作区。源码位于工作区 `sources/`，Aria 和第三方产物位于 `build/<name>/<target>/`；应用直接链接此处，每个目标只保留当前产物。版本、编译器、ABI、源码或配方变化会触发显式构建替换，失败保留旧产物。
 
-本工程使用 Aria 3.4.2 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.1.11 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
+本工程使用 Aria 3.5.0 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.1.11 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
 
 `--aria-root /path/to/Aria`（CMake 的 `ARIA_DIR`，Tutorial 为 `ARIA_ROOT`）提供可编辑源码；其内容仍被哈希并编译进共享 SDK，不再嵌入应用子目录。Qt、NDK 和 Apple SDK 由用户安装，实际工具链与 Qt 内容进入产物身份。更新版本使用 `scripts/ci/update_dependencies.py`，审查并提交锁文件。
 

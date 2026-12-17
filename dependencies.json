@@ -7,11 +7,11 @@
       "resolved": {
         "request_hash": "2c6620ad60a1854f8c761cdfd7caebc063116d49a2d34f36c920a1a617d014ce",
         "requested": "latest",
-        "revision": "c5a1649e9e04f4b7060b50bfb9b3bfee2261a452",
+        "revision": "12a3f2f771fc8ec9271dcf8838d3b0b0743a690b",
         "sha256": "",
-        "tag": "v3.4.2",
+        "tag": "v3.5.0",
         "url": "https://github.com/dqsjqian/Aria.git",
-        "version": "3.4.2"
+        "version": "3.5.0"
       },
       "tag_prefix": "v"
     },

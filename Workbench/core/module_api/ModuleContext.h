@@ -18,7 +18,11 @@
 #include "infra/ServiceHub.h"
 #include "module_api/NavigationEntryVm.h"
 #include "aria/app/mount_registry.hpp"
-#include "aria/app/view_model_provider.hpp"
+#if __has_include(<aria/app/feature_provider.hpp>)
+#include <aria/app/feature_provider.hpp>
+#else
+#include <aria/app/view_model_provider.hpp>
+#endif
 #include "aria/binding/navigation.hpp"
 #include "aria/binding/view_model.hpp"
 #include "aria/runtime/event_bus.hpp"
@@ -32,7 +36,11 @@ namespace wb::module_api {
 
 class ModuleContext {
 public:
+#if __has_include(<aria/app/feature_provider.hpp>)
+    using Views  = aria::app::FeatureProvider<ModuleContext>;
+#else
     using Views  = aria::app::ViewModelProvider<ModuleContext>;
+#endif
     using Mounts = aria::app::MountRegistry<ModuleContext>;
     using Routes = aria::app::TypedRouteRegistry<ModuleContext>;
 
