@@ -414,6 +414,7 @@ class BuildEntryTests(unittest.TestCase):
              mock.patch.dict(build.os.environ, {}, clear=True):
             commands = self.plan("--platform", "android", "--android-sdk", str(sdk), "--apk")
             offline = self.plan("--platform", "android", "--android-sdk", str(sdk), "--apk", "--offline")
+            debug = self.plan("--platform", "android", "--android-sdk", str(sdk), "--apk", "--config", "Debug")
         self.assertEqual(offline[3][-1], "check")
         self.assertIn("--offline", offline[4])
         configure = commands[0]
@@ -424,7 +425,8 @@ class BuildEntryTests(unittest.TestCase):
         self.assertEqual(commands[1][:2], [str(tools / "cmake"), "--build"])
         self.assertEqual(commands[2][0], "@stage-android")
         self.assertEqual(commands[3][-2:], [str(self.root / "scripts/ci/android_dependencies.py"), "resolve"])
-        self.assertEqual(commands[4][:4], [str(project / "gradlew"), "-p", str(project), "assembleDebug"])
+        self.assertEqual(commands[4][:4], [str(project / "gradlew"), "-p", str(project), "assembleRelease"])
+        self.assertIn("assembleDebug", debug[4])
         self.assertIn(f"-PwbNativeRoot={self.root}", commands[4])
         with self.assertRaisesRegex(ValueError, "--build-dir"):
             self.plan("--platform", "android", "--ndk", "ndk", "--apk", "--build-dir", str(self.root / "other"))

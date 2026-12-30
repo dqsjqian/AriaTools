@@ -7,8 +7,8 @@
 [Aria](https://github.com/dqsjqian/Aria) · Qt 6 / iOS / Android / Web
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![源码版本](https://img.shields.io/badge/AriaTools-v1.3.2-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
-[![Framework](https://img.shields.io/badge/Aria-v3.5.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
+[![源码版本](https://img.shields.io/badge/AriaTools-v1.3.3-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Framework](https://img.shields.io/badge/Aria-v3.5.1-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 目录职责与模块内分层见 [Workbench 架构说明](Workbench/docs/ARCHITECTURE.md)。
@@ -220,7 +220,7 @@ if (auto m = ctx.mounts().resolve(DashboardSlots::kContent)) {
 
 `--platform qt|web|ios|android` 选择实际存在的壳或原生核心。`--dry-run` 只输出计划，`--offline` 复用缓存。桌面构建加 `--test` 会开启并运行主应用 CTest（含 i18n、模块组装及 Qt 离屏 probe），再分别配置、构建并运行 calendar、cart、dashboard、frameworklab、notes、tools 六个模块的独立 CTest 工程；移动端执行仍需模拟器或真机 runner。构建目录隔离平台、工具链、配置、架构和 iOS SDK，避免 MSVC/MinGW 与设备/模拟器缓存混用；切换配置不会清空旧目录。
 
-- **Android**：构建目录固定为 Gradle 工程读取的 `build/platforms/android`；未给 `--ndk`/`ANDROID_NDK_ROOT` 时，按 `android-dependencies.json` 的 profile 从 `ANDROID_SDK_ROOT`（或 `--android-sdk`）选 NDK，并使用 profile 指定的 SDK CMake/Ninja。构建后把 `libwb_*.a` 收集到 `lib/` 并校验 JSON 头；`--apk` 再在同一 SDK 租约下运行 `android_dependencies.py resolve` 与 `gradlew assembleDebug`。
+- **Android**：构建目录固定为 Gradle 工程读取的 `build/platforms/android`；未给 `--ndk`/`ANDROID_NDK_ROOT` 时，按 `android-dependencies.json` 的 profile 从 `ANDROID_SDK_ROOT`（或 `--android-sdk`）选 NDK，并使用 profile 指定的 SDK CMake/Ninja。构建后把 `libwb_*.a` 收集到 `lib/` 并校验 JSON 头；`--apk` 再在同一 SDK 租约下运行 `android_dependencies.py resolve` 与 `gradlew assembleRelease`（用本机调试密钥签名，可直接安装）。
 - **iOS**：Xcode 生成器；`xcode-select` 只指向 Command Line Tools 时临时改用已安装 Xcode 的 `DEVELOPER_DIR`。`--ios-sdk iphoneos` 配合 `--ios-team`（或 `WB_IOS_DEV_TEAM`）开启自动签名；`run` 用 `--ios-device`（或 `WB_IOS_DEVICE`）或第一台已连接真机。
 - **Windows**：默认 Visual Studio 生成器自行发现 MSVC；`--generator Ninja` 且未处于开发者命令行时，用 vswhere 与注册表定位 VS、最新 MSVC 和 Windows SDK 并写入 PATH/INCLUDE/LIB，同时合并大小写不同的 PATH、移除 MSYS2 的 INCLUDE/LIB。未指定 `--qt-prefix`/`QT_DIR` 时在标准 Qt 安装目录查找 `msvc2022_64`/`msvc2019_64`。外部 TLS 构建仍需 Perl/NASM；MSYS2 UCRT64 需 make、perl 和 git。
 
@@ -240,7 +240,7 @@ python scripts/build.py --test
 
 默认从 `dependencies.json` 的已解析锁准备源码和 SDK；构建不自动选择新版本。`FORGEDEPS_HOME` 可覆盖已注册工作区。源码位于工作区 `sources/`，Aria 和第三方产物位于 `build/<name>/<target>/`；应用直接链接此处，每个目标只保留当前产物。版本、编译器、ABI、源码或配方变化会触发显式构建替换，失败保留旧产物。
 
-本工程使用 Aria 3.5.0 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.1.12 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
+本工程使用 Aria 3.5.1 的 `aria::i18n` 与 `aria::app`，由 ForgeRecipes 0.2.0 配置 SDK；构建工具固定在 `requirements-build.txt`，Aria 源码版本与 revision 固定在 `dependencies.json`。
 
 `--aria-root /path/to/Aria`（CMake 的 `ARIA_DIR`，Tutorial 为 `ARIA_ROOT`）提供可编辑源码；其内容仍被哈希并编译进共享 SDK，不再嵌入应用子目录。Qt、NDK 和 Apple SDK 由用户安装，实际工具链与 Qt 内容进入产物身份。更新版本使用 `scripts/ci/update_dependencies.py`，审查并提交锁文件。
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, work/forgedeps-integration]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -18,9 +18,6 @@ env:
   # to cp1252 and raises UnicodeEncodeError on them.
   PYTHONUTF8: "1"
   PYTHONIOENCODING: utf-8
-  # Check out and verify the exact commit recorded in dependencies.json.
-  # The explicit source path keeps every SDK build on that reviewed revision.
-  ARIA_SDK_SOURCE: ${{ github.workspace }}/build/aria-candidate
   GCC_VERSION: "16"
   LLVM_VERSION: "23"
   PYTHON_VERSION: "3.14"
@@ -40,8 +37,6 @@ jobs:
         if: env.VIRTUAL_ENV == ''
         with:
           python-version: '3.14'
-      - name: Checkout pinned Aria SDK source
-        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace
@@ -61,8 +56,6 @@ jobs:
         if: env.VIRTUAL_ENV == ''
         with:
           python-version: '3.14'
-      - name: Checkout pinned Aria SDK source
-        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace
@@ -88,8 +81,6 @@ jobs:
         if: env.VIRTUAL_ENV == ''
         with:
           python-version: '3.14'
-      - name: Checkout pinned Aria SDK source
-        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: |
           $pythonExe = Join-Path $env:pythonLocation "python.exe"
@@ -99,11 +90,14 @@ jobs:
         run: |
           & "$env:FORGEDEPS_PYTHON_EXECUTABLE" -m forgedeps init "$RUNNER_TEMP/forgedeps"
           echo "FORGEDEPS_HOME=$RUNNER_TEMP/forgedeps" >> "$GITHUB_ENV"
+      # The released aqtinstall (3.3.0) cannot read the repository layout of Qt 6.11
+      # and newer, but its main branch can. Drop aqtsource after the next release.
       - uses: jurplel/install-qt-action@v4
         with:
-          version: '6.10.3'
+          version: '6.12.1'
           arch: win64_msvc2022_64
           cache: true
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
       - name: Validate MSVC and Windows SDK discovery for Ninja builds
         run: |
           & "$env:FORGEDEPS_PYTHON_EXECUTABLE" scripts/build.py env --platform web --toolchain msvc --generator Ninja
@@ -164,8 +158,6 @@ jobs:
         if: env.VIRTUAL_ENV == ''
         with:
           python-version: '3.14'
-      - name: Checkout pinned Aria SDK source
-        uses: ./.github/actions/checkout-aria
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -256,8 +248,6 @@ jobs:
         if: env.VIRTUAL_ENV == ''
         with:
           python-version: '3.14'
-      - name: Checkout pinned Aria SDK source
-        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace
@@ -268,8 +258,8 @@ jobs:
       - name: Install macOS toolchain and Qt6
         if: runner.os == 'macOS'
         run: |
-          brew install ninja qt
-          echo "CMAKE_PREFIX_PATH=$(brew --prefix qt)" >> "$GITHUB_ENV"
+          brew install ninja qtbase
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix qtbase)" >> "$GITHUB_ENV"
 
       - name: Configure
         run: |
@@ -317,8 +307,6 @@ jobs:
         if: env.VIRTUAL_ENV == ''
         with:
           python-version: '3.14'
-      - name: Checkout pinned Aria SDK source
-        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace
@@ -351,7 +339,7 @@ jobs:
         run: |
           zipalign=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/zipalign | sort -V | tail -1)
           "$zipalign" -c -P 16 -v 4 \
-            Workbench/platform/android/app/build/outputs/apk/debug/app-debug.apk
+            Workbench/platform/android/app/build/outputs/apk/release/app-release.apk
 
   ios:
     name: iOS UIKit compile gate
@@ -363,8 +351,6 @@ jobs:
         if: env.VIRTUAL_ENV == ''
         with:
           python-version: '3.14'
-      - name: Checkout pinned Aria SDK source
-        uses: ./.github/actions/checkout-aria
       - name: Install shared dependency tooling
         run: python -m pip install --break-system-packages -r requirements-build.txt
       - name: Initialize shared dependency workspace
@@ -375,7 +361,7 @@ jobs:
       - name: Configure simulator target
         run: |
           python -m forgedeps.build_kit.session --configure -- cmake -S Workbench -B build/ci-ios -G Xcode \
-            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT=iphonesimulator \
             -DCMAKE_OSX_ARCHITECTURES=$(uname -m) \
@@ -384,4 +370,4 @@ jobs:
             -DWORKBENCH_TARGET_QT=OFF
 
       - name: Build iOS shell and every module View
-        run: python -m forgedeps.build_kit.session --build-dir build/ci-ios -- cmake --build build/ci-ios --config Debug --target workbench
+        run: python -m forgedeps.build_kit.session --build-dir build/ci-ios -- cmake --build build/ci-ios --config Release --target workbench

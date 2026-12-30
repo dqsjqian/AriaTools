@@ -29,7 +29,7 @@ platform/android/
 在仓库根目录运行统一入口 `scripts/build.py`，驱动 NDK + Gradle：
 ```
 python scripts/build.py --platform android         # 阶段1：NDK 交叉编译 core 静态库 → build/platforms/android/
-python scripts/build.py --platform android --apk   # 阶段1 + 阶段2：Gradle assembleDebug 出 APK
+python scripts/build.py --platform android --apk   # 阶段1 + 阶段2：Gradle assembleRelease 出 APK
 python scripts/build.py clean --platform android   # 清原生与 Gradle 构建产物
 python scripts/build.py env --platform android     # 查看将使用的 SDK / NDK / CMake
 ```
@@ -44,7 +44,8 @@ python scripts/build.py env --platform android     # 查看将使用的 SDK / ND
 随后把 `libwb_*.a` 收集到 `build/platforms/android/lib/` 并校验 `include/nlohmann/json.hpp` 已暂存；
 i18n 资源在 `build/platforms/android/i18n/`，Aria 静态库由 `aria-sdk.txt` 指向的共享 SDK 提供。
 `--apk` 在同一 SDK 读租约下运行 `scripts/ci/android_dependencies.py resolve` 与
-`gradlew assembleDebug -PwbNativeRoot=<仓库根>`；JNI 工程会拒绝租约之外的直接打包。
+`gradlew assembleRelease -PwbNativeRoot=<仓库根>`；JNI 工程会拒绝租约之外的直接打包。
+APK 位于 `app/build/outputs/apk/release/app-release.apk`，用本机调试密钥签名，可直接安装；分发前请换成自己的密钥。
 NDK 取 `--ndk` / `ANDROID_NDK_ROOT`，未设置时取 profile 版本；SDK 取 `--android-sdk` /
 `ANDROID_SDK_ROOT` / `ANDROID_HOME`，再回退到各系统的默认安装目录。
 

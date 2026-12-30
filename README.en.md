@@ -7,8 +7,8 @@
 [Aria](https://github.com/dqsjqian/Aria) · Qt 6 / iOS / Android / Web
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![Source version](https://img.shields.io/badge/AriaTools-v1.3.2-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
-[![Framework](https://img.shields.io/badge/Aria-v3.5.0-blueviolet.svg)](https://github.com/dqsjqian/Aria)
+[![Source version](https://img.shields.io/badge/AriaTools-v1.3.3-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Framework](https://img.shields.io/badge/Aria-v3.5.1-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 See the [Workbench architecture guide](Workbench/docs/ARCHITECTURE.md) for directory responsibilities and module layering.
@@ -180,8 +180,9 @@ another directory.
   the `android-dependencies.json` profile inside `ANDROID_SDK_ROOT` (or
   `--android-sdk`), together with the profile's SDK CMake/Ninja. After the build,
   `libwb_*.a` is collected into `lib/` and the JSON headers are checked; `--apk`
-  then runs `android_dependencies.py resolve` and `gradlew assembleDebug` under
-  the same SDK lease.
+  then runs `android_dependencies.py resolve` and `gradlew assembleRelease` under
+  the same SDK lease. The APK is signed with the local debug key, so it installs
+  directly; use your own key to distribute it.
 - **iOS**: Xcode generator; when `xcode-select` points at the Command Line Tools
   only, an installed Xcode is used through `DEVELOPER_DIR` for that build.
   `--ios-sdk iphoneos` with `--ios-team` (or `WB_IOS_DEV_TEAM`) enables automatic
@@ -215,7 +216,7 @@ python scripts/build.py --test
 
 Builds use the recorded `dependencies.json` selection without selecting new releases. `FORGEDEPS_HOME` overrides the registered workspace. Sources live in `sources/`; Aria and third-party SDKs live in `build/<name>/<target>/`. Applications link those prefixes directly. Each target keeps one current artifact; changes to versions, compilers, ABI, source contents or recipes rebuild it transactionally and preserve the previous artifact on failure.
 
-This project uses Aria 3.5.0's `aria::i18n` and `aria::app`, configured by ForgeRecipes 0.1.12. Build tooling is pinned in `requirements-build.txt`; the Aria source version and revision are pinned in `dependencies.json`.
+This project uses Aria 3.5.1's `aria::i18n` and `aria::app`, configured by ForgeRecipes 0.2.0. Build tooling is pinned in `requirements-build.txt`; the Aria source version and revision are pinned in `dependencies.json`.
 
 `--aria-root /path/to/Aria` (CMake `ARIA_DIR`, or Tutorial `ARIA_ROOT`) selects editable sources which are still content-hashed and built into the shared SDK. Qt, NDK and Apple SDKs are installed separately; actual toolchain and Qt contents participate in artifact identity. Use `scripts/ci/update_dependencies.py` to change versions, then review and commit the lock.
 

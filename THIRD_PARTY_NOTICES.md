@@ -6,16 +6,16 @@ AriaTools' original code is MIT-licensed; see [LICENSE](LICENSE). Dependencies r
 
 | Component | Reviewed selection | Use | License and source |
 |---|---|---|---|
-| Aria | 3.5.0 | Application runtime and adapters | MIT; selected checkout's `LICENSE`, [upstream](https://github.com/dqsjqian/Aria) |
+| Aria | 3.5.1 | Application runtime and adapters | MIT; selected checkout's `LICENSE`, [upstream](https://github.com/dqsjqian/Aria) |
 | nlohmann/json | 3.12.0 | Native application data and HTTP serialization | MIT; `LICENSE.MIT` plus all header SPDX copyright notices, [upstream](https://github.com/nlohmann/json/tree/v3.12.0) |
-| Mira | 1.6.0 | Web HTTP/1 transport through Aria | MIT; [upstream license](https://github.com/dqsjqian/Mira/blob/v1.6.0/LICENSE) and [third-party notices](https://github.com/dqsjqian/Mira/blob/v1.6.0/THIRD_PARTY_NOTICES.md) |
+| Mira | 1.7.0 | Web HTTP/1 transport through Aria | MIT; [upstream license](https://github.com/dqsjqian/Mira/blob/v1.7.0/LICENSE) and [third-party notices](https://github.com/dqsjqian/Mira/blob/v1.7.0/THIRD_PARTY_NOTICES.md) |
 | Qt 6 Core/Gui/Widgets | Installed SDK selected by CMake | Qt desktop shell | The selected Qt distribution's LGPL/GPL/commercial terms and bundled notices apply; [Qt licensing](https://doc.qt.io/qt-6/licensing.html) |
-| OpenSSL | 4.1.0 in dependency selection | Optional TLS dependency; the current Workbench Web target disables TLS | Apache-2.0; [upstream](https://github.com/openssl/openssl/tree/openssl-4.1.0) |
+| OpenSSL | 4.1.1 in dependency selection | Optional TLS dependency; the current Workbench Web target disables TLS | Apache-2.0; [upstream](https://github.com/openssl/openssl/tree/openssl-4.1.1) |
 | doctest | 2.5.3 | Framework tests, not the application runtime | MIT, with embedded Boost-1.0 portions; [upstream](https://github.com/doctest/doctest/tree/v2.5.3) |
 
 The JSON headers include notices for Niels Lohmann, Evan Nemerson, Florian Loitsch, Björn Hoehrmann, and The Abseil Authors. Android packaging extracts every SPDX copyright and license line from the actual selected headers rather than retaining only the top-level author.
 
-The Workbench Web build uses Mira's base core, TCP transport, and HTTP/1 modules with TLS, WebSocket, HTTP/2, and HTTP/3 disabled. This selection does not link Mira's optional OpenSSL, zlib, nghttp2, ngtcp2, or nghttp3 dependencies. Enabling those features requires the corresponding upstream notices, including embedded components listed by Mira; Mira's own MIT text alone is insufficient for those expanded distributions.
+The Workbench Web build uses Mira's base core, TCP transport, and HTTP/1 modules. It does not link TLS, WebSocket, HTTP/2, or HTTP/3. This selection does not link Mira's optional OpenSSL, zlib, nghttp2, ngtcp2, or nghttp3 dependencies. Enabling those features requires the corresponding upstream notices, including embedded components listed by Mira; Mira's own MIT text alone is insufficient for those expanded distributions.
 
 Desktop distributors must preserve applicable notices and meet the terms of the Qt kit they distribute. Dynamic linking alone does not establish complete LGPL compliance; review replacement/relinking rights, license copies, and the corresponding library source requirements for the actual package. This project does not apply its MIT license to Qt or system SDKs.
 

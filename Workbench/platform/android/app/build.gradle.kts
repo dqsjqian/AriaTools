@@ -4,7 +4,7 @@
 // `python scripts/build.py --platform android` (build/platforms/android) via
 // src/main/cpp/CMakeLists.txt. `--apk` then runs this project under the same
 // SDK lease:
-//   ./gradlew assembleDebug -PwbNativeRoot=<AriaTools repo root>
+//   ./gradlew assembleRelease -PwbNativeRoot=<AriaTools repo root>
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -34,7 +34,7 @@ android {
         minSdk = 24
         targetSdk = 34
         versionCode = 9
-        versionName = "1.3.2"
+        versionName = "1.3.3"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -48,6 +48,14 @@ android {
                     "-DFORGEDEPS_PYTHON_EXECUTABLE=${System.getenv("PYTHON") ?: "python3"}"
                 )
             }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Signed with the local debug key so that it installs directly.
+            // Use your own key to distribute it.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

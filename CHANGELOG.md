@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3 — 2026-12-30
+
+- Use the prebuilt Aria 3.5.1 and Mira 1.7.0 packages on macOS, iOS, Android, Linux and Windows when one matches the toolchain, and build the locked sources otherwise.
+- Assemble the Android APK as Release, signed with the local debug key. `--config Debug` still builds the debug APK. CI builds the iOS app as Release too.
+- Update OpenSSL to 4.1.1.
+
 ## 1.3.2 — 2026-12-17
 
 - Use Mira 1.6.0 for the Workbench Web probe. The five-second timeout now covers the entire request, including reading the response. Limit each reply to 1 MiB.

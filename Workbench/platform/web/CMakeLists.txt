@@ -1,4 +1,4 @@
-find_package(Mira 1.6.0 CONFIG REQUIRED COMPONENTS client)
+find_package(Mira 1.7.0 CONFIG REQUIRED COMPONENTS client)
 add_executable(workbench_web main.cpp)
 
 # Align with the Qt shell: drop the exe into ${CMAKE_BINARY_DIR}/bin so it sits

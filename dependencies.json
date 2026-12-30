@@ -2,16 +2,21 @@
   "dependencies": {
     "aria": {
       "artifact": "git",
+      "packages": "packages.json",
       "provider": "github",
       "repo": "dqsjqian/Aria",
       "resolved": {
-        "request_hash": "2c6620ad60a1854f8c761cdfd7caebc063116d49a2d34f36c920a1a617d014ce",
+        "packages": {
+          "sha256": "d5e07d7bfddae03400c31ce7e0f13f0d2d92ae2f7243d250ad947de87fa6035d",
+          "url": "https://github.com/dqsjqian/Aria/releases/download/v3.5.1/packages.json"
+        },
+        "request_hash": "0b260a0a780a6d7444f2d8ddcd0d299ee9d71a55430912c49699aefb07f2f400",
         "requested": "latest",
-        "revision": "d5dc7746b16ccf3f5f46d4954d3913377f541810",
+        "revision": "69f1df6b2d8faf6310748c7a72a7138a28bb3d33",
         "sha256": "",
-        "tag": "v3.5.0",
+        "tag": "v3.5.1",
         "url": "https://github.com/dqsjqian/Aria.git",
-        "version": "3.5.0"
+        "version": "3.5.1"
       },
       "tag_prefix": "v"
     },
@@ -52,17 +57,22 @@
     "mira": {
       "artifact": "release-asset",
       "asset": "Mira-{version}.tar.gz",
+      "packages": "packages.json",
       "provider": "github",
       "repo": "dqsjqian/Mira",
       "resolved": {
         "checksum_source": "github-release-asset",
-        "request_hash": "8586774eb848fe437236e66f9f300291a015b405e00aee192b38e0fec53db970",
+        "packages": {
+          "sha256": "11b00865c16bb8ff4eedec3ecac469a2c615af94a87d959246ff5738f9a5a52f",
+          "url": "https://github.com/dqsjqian/Mira/releases/download/v1.7.0/packages.json"
+        },
+        "request_hash": "7e2619f6b903ced4c54dd0906eba05a49eddabf05b2c943782a61ea908f733b5",
         "requested": "latest",
-        "revision": "489dd1f9290c4654801d158729c1492d82340fce",
-        "sha256": "2b1046529b216caf14b0c2c62d0b069a0191f79cd971a70eb14d25abe60d3798",
-        "tag": "v1.6.0",
-        "url": "https://github.com/dqsjqian/Mira/releases/download/v1.6.0/Mira-1.6.0.tar.gz",
-        "version": "1.6.0"
+        "revision": "21a61fc6803206759977d613497156f69843e870",
+        "sha256": "930135369103cea8251b82b1e2c1a28b6f98a186de06f23249db9e9d1e498699",
+        "tag": "v1.7.0",
+        "url": "https://github.com/dqsjqian/Mira/releases/download/v1.7.0/Mira-1.7.0.tar.gz",
+        "version": "1.7.0"
       },
       "tag_prefix": "v"
     },
@@ -75,11 +85,11 @@
         "checksum_source": "github-release-asset",
         "request_hash": "35cb93240a2dfd4b632de747bd697f985ca353abe5f5826a136bb10c9651e6c8",
         "requested": "latest",
-        "revision": "2f4e3a5fec05394068cfa7379890ab552483a8a6",
-        "sha256": "50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd",
-        "tag": "openssl-4.1.0",
-        "url": "https://github.com/openssl/openssl/releases/download/openssl-4.1.0/openssl-4.1.0.tar.gz",
-        "version": "4.1.0"
+        "revision": "e6d19b7ea82019f3b12f1dc6c291e4d7bda36e39",
+        "sha256": "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62",
+        "tag": "openssl-4.1.1",
+        "url": "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz",
+        "version": "4.1.1"
       },
       "tag_prefix": "openssl-"
     }

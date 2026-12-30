@@ -11,7 +11,7 @@ Commands (default: build):
   env     report the toolchain a build would use; fails when it is missing
 
 Workbench Android builds stage the static libraries for the Gradle project in
-build/platforms/android; --apk then assembles the debug APK. iOS device builds
+build/platforms/android; --apk then assembles the APK for --config. iOS device builds
 (--ios-sdk iphoneos) sign with --ios-team / WB_IOS_DEV_TEAM; `run` installs and
 launches them through devicectl. On Windows a Ninja + MSVC build discovers
 Visual Studio and the Windows SDK itself when no developer shell is active.
@@ -81,7 +81,7 @@ def arguments(argv=None):
                         help="devicectl identifier for run; default: the first connected device")
     parser.add_argument("--android-sdk", type=Path,
                         default=os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME"))
-    parser.add_argument("--apk", action="store_true", help="Workbench Android: also assemble the debug APK")
+    parser.add_argument("--apk", action="store_true", help="Workbench Android: also assemble the APK")
     tests = parser.add_mutually_exclusive_group()
     tests.add_argument("--test", action="store_true", help="Run host CTest and standalone module builds")
     tests.add_argument("--quick-test", action="store_true", help="Run assembled host tests without standalone rebuilds")
@@ -429,7 +429,8 @@ def plan(args, root=ROOT, host=None):
                              "check" if args.offline else "resolve"])
             commands.append([gradle_command(project_dir, host), "-p", str(project_dir),
                              *(["--offline"] if args.offline else []),
-                             "assembleDebug", f"-PwbNativeRoot={root}"])
+                             "assembleDebug" if args.config == "Debug" else "assembleRelease",
+                             f"-PwbNativeRoot={root}"])
     if args.command == "run":
         commands.append(["@ios-install", str(build), args.config, args.ios_device or ""] if target == "ios"
                         else ["@launch", shell, str(build), args.config])
