@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 
-HELPER = pathlib.Path(__file__).resolve().parents[2] / "Workbench/cmake/StageJsonHeaders.cmake"
+HELPER = pathlib.Path(__file__).resolve().parents[2] / "cmake/StageJsonHeaders.cmake"
 
 
 class StageJsonHeadersTests(unittest.TestCase):

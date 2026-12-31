@@ -7,7 +7,7 @@ or CI runner's responsibility.
 
 The Android graph has an additional compatibility constraint. Compose libraries,
 Activity, Lifecycle, Kotlin, AGP, Gradle, and the compile SDK must work together.
-The single `Workbench/platform/android/android-dependencies.json` contains the
+The single `platform/android/android-dependencies.json` contains the
 reviewed toolchain families, the selected family, optional exact version requests,
 and a `resolved` record with actual versions and validation hashes. Request and
 profile fingerprints invalidate stale results without copying their full inputs
@@ -68,7 +68,7 @@ Commit the single Android dependency document and Gradle's native consumer files
 - `buildscript-gradle.lockfile`
 - `app/gradle.lockfile`
 
-All paths above are relative to `Workbench/platform/android`. The `resolved`
+All paths above are relative to `platform/android`. The `resolved`
 record hashes the validated Gradle files. Native Gradle locks and checksum
 metadata describe the complete transitive graph in the formats Gradle consumes;
 they are not additional custom copies of version requests. Ordinary resolution rejects a

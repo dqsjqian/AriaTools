@@ -21,10 +21,10 @@
 #                                   the .a archives produced here.
 # ============================================================================
 cmake_minimum_required(VERSION 3.21)
-project(workbench VERSION 1.3.3 LANGUAGES CXX)
+project(workbench VERSION 1.3.4 LANGUAGES CXX)
 set(WB_BUILD_NUMBER 6)
 
-set(ARIA_DEPENDENCIES_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../dependencies.json" CACHE FILEPATH
+set(ARIA_DEPENDENCIES_FILE "${CMAKE_CURRENT_SOURCE_DIR}/dependencies.json" CACHE FILEPATH
     "Shared dependency requests and resolved versions")
 
 set(CMAKE_CXX_STANDARD 23)
@@ -186,7 +186,7 @@ foreach(_shell workbench workbench_web)
         set(_license_manifest "${CMAKE_CURRENT_BINARY_DIR}/${_shell}-licenses-$<CONFIG>.cmake")
         file(GENERATE OUTPUT "${_license_manifest}" CONTENT
 "set(license_output [==[$<TARGET_FILE_DIR:${_shell}>/licenses]==])
-set(tools_source [==[${CMAKE_CURRENT_SOURCE_DIR}/..]==])
+set(tools_source [==[${CMAKE_CURRENT_SOURCE_DIR}]==])
 set(shared_prefixes [==[${ARIA_SDK_PREFIXES}]==])
 include([==[${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageWorkbenchLicenses.cmake]==])
 ")

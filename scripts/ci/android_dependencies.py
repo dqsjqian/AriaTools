@@ -22,7 +22,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
-ANDROID = ROOT / "Workbench/platform/android"
+ANDROID = ROOT / "platform/android"
 GOOGLE = "https://dl.google.com/dl/android/maven2/"
 ARTIFACTS = {
     "agp": "com/android/tools/build/gradle",

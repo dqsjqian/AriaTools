@@ -16,7 +16,7 @@ if(NOT WB_NATIVE_ROOT)
     message(FATAL_ERROR "WB_NATIVE_ROOT not set (AriaTools repo root)")
 endif()
 
-set(WB_ROOT  "${WB_NATIVE_ROOT}/Workbench")
+set(WB_ROOT  "${WB_NATIVE_ROOT}")
 set(WB_NATIVE_BUILD "${WB_NATIVE_ROOT}/build/platforms/android")
 if(NOT EXISTS "${WB_NATIVE_BUILD}/aria-sdk.txt")
     message(FATAL_ERROR "Native Aria SDK manifest is missing; run python scripts/build.py --platform android first")

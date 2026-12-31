@@ -13,8 +13,8 @@ std::string QtAppShell::resolve_i18n_dir() {
     const QStringList candidates = {
         appDir + "/i18n",
         appDir + "/../Resources/i18n",           // macOS .app bundle
-        appDir + "/../../../../Workbench/i18n",   // Development: build/mac/platform/qt -> source tree
-        appDir + "/../../../Workbench/i18n",
+        appDir + "/../../../../i18n",   // Development: build/mac/platform/qt -> source tree
+        appDir + "/../../../i18n",
     };
     for (const auto& c : candidates) {
         if (QFileInfo(c + "/common/strings.xml").exists())

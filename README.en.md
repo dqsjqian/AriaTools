@@ -7,11 +7,11 @@
 [Aria](https://github.com/dqsjqian/Aria) · Qt 6 / iOS / Android / Web
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![Source version](https://img.shields.io/badge/AriaTools-v1.3.3-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![Source version](https://img.shields.io/badge/AriaTools-v1.3.4-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
 [![Framework](https://img.shields.io/badge/Aria-v3.5.1-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-See the [Workbench architecture guide](Workbench/docs/ARCHITECTURE.md) for directory responsibilities and module layering.
+See the [Workbench architecture guide](docs/ARCHITECTURE.md) for directory responsibilities and module layering.
 
 Dependencies retain their own licenses; see [third-party notices and distribution scope](THIRD_PARTY_NOTICES.md). Android builds package selected license texts and an input inventory in the APK's `assets/licenses/`.
 
@@ -44,26 +44,26 @@ Dependencies retain their own licenses; see [third-party notices and distributio
 
 ```
 AriaTools/
-├── Workbench/
-│   ├── core/                     # ★ pure C++, zero platform-UI dependency
-│   │   ├── utils/                #   wb_utils
-│   │   ├── infra/                #   wb_infra (locale/storage/settings/…) + DI + EventBus
-│   │   ├── module_api/           #   wb_module_api (IModule/ModuleContext/NavigationEntryVm)
-│   │   └── app/                  #   wb_core_app (AppCore + ModulesManifest)
-│   ├── modules/<mod>/            # ★ business modules, one static lib each
-│   │   ├── viewmodels/           #   VM: all business logic (Property/Computed/Command)
-│   │   ├── models/ services/     #   Model / Service
-│   │   ├── module/               #   business entry: IModule + VM factory
-│   │   ├── platforms/qt/         #   View + separate ViewEntry (QT_SOURCES)
-│   │   ├── platforms/ios/        #   UIKit View + separate ViewEntry (IOS_SOURCES)
-│   │   ├── platforms/android/    #   Compose Page + separate PageEntry
-│   │   └── assets/i18n/          #   module strings
-│   └── platform/
-│       ├── qt/                   #   Qt shell (QtViewFactory + UiHelpers)
-│       ├── ios/                  #   iOS shell (UIViewFactory + IosUi)
-│       ├── android/              #   Compose + typed JniAdapter lab
-│       └── web/                  #   HTTP/REST/SSE shell + thin browser client
-└── $FORGEDEPS_HOME/build/aria/<target>               # Aria framework (pinned fetch: scripts/ci/fetch_aria.py)
+├── core/                         # ★ pure C++, zero platform-UI dependency
+│   ├── utils/                    #   wb_utils
+│   ├── infra/                    #   wb_infra (locale/storage/settings/…) + DI + EventBus
+│   ├── module_api/               #   wb_module_api (IModule/ModuleContext/NavigationEntryVm)
+│   └── app/                      #   wb_core_app (AppCore + ModulesManifest)
+├── modules/<mod>/                # ★ business modules, one static lib each
+│   ├── viewmodels/               #   VM: all business logic (Property/Computed/Command)
+│   ├── models/ services/         #   Model / Service
+│   ├── module/                   #   business entry: IModule + VM factory
+│   ├── platforms/qt/             #   View + separate ViewEntry (QT_SOURCES)
+│   ├── platforms/ios/            #   UIKit View + separate ViewEntry (IOS_SOURCES)
+│   ├── platforms/android/        #   Compose Page + separate PageEntry
+│   └── assets/i18n/              #   module strings
+├── platform/
+│   ├── qt/                       #   Qt shell (QtViewFactory + UiHelpers)
+│   ├── ios/                      #   iOS shell (UIViewFactory + IosUi)
+│   ├── android/                  #   Compose + typed JniAdapter lab
+│   └── web/                      #   HTTP/REST/SSE shell + thin browser client
+├── cmake/  tests/                #   module helpers / whole-app regressions
+└── scripts/build.py              #   single build entry; ForgeDeps prepares Aria and the rest from dependencies.json
 ```
 
 **Data flow (JNI side-channel; identical shape on every platform)**:
@@ -152,8 +152,7 @@ AriaTools runs on the Aria framework plus native view shells per platform; one C
 
 ## Portable Python entry
 
-Every platform uses the single entry `scripts/build.py` (the former
-`Workbench/scripts/` platform scripts were merged into it):
+Every platform uses the single entry `scripts/build.py`:
 
 | Command | Purpose |
 |---|---|

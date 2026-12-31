@@ -1,4 +1,4 @@
-// platform/android — Workbench Android (JNI + Compose) Gradle project.
+// platform/android — AriaTools Android (JNI + Compose) Gradle project.
 // Standalone Gradle project (not part of the main CMake build), mirroring
 // the Aria demo5 layout: the NDK cross-build (python scripts/build.py
 // --platform android) produces the core static libs, this project links them through the JNI

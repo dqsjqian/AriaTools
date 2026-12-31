@@ -1,5 +1,5 @@
 # calendar module standalone test project.
-#   cmake -S Workbench/modules/calendar/tests -B build/mac/modules/calendar
+#   cmake -S modules/calendar/tests -B build/mac/modules/calendar
 #   cmake --build build/mac/modules/calendar
 #   ctest --test-dir build/mac/modules/calendar --output-on-failure
 cmake_minimum_required(VERSION 3.21)

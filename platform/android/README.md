@@ -36,7 +36,7 @@ python scripts/build.py env --platform android     # 查看将使用的 SDK / ND
 
 阶段 1 用 profile 指定的 SDK CMake 与 Ninja 配置并编译，等价于（`--dry-run` 可打印实际命令）：
 ```
-"$ANDROID_SDK_ROOT/cmake/3.22.1/bin/cmake" -S Workbench -B build/platforms/android -G Ninja \
+"$ANDROID_SDK_ROOT/cmake/3.22.1/bin/cmake" -S . -B build/platforms/android -G Ninja \
       -DWORKBENCH_TARGET_ANDROID=ON -DWORKBENCH_TARGET_QT=OFF \
       -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
       -DCMAKE_TOOLCHAIN_FILE="$ANDROID_SDK_ROOT/ndk/30.0.16248370/build/cmake/android.toolchain.cmake"
@@ -59,7 +59,7 @@ JNI 回调（JniBridge.onPropertyChanged）→ Kotlin StateFlow → Compose 重�
 当前 side-channel 以模块 ID 共用一份属性表，写入与命令路由到主模块 VM；同一模块同时出现在主页面、挂载区和导航弹窗时，尚未隔离各 VM 实例。因此弹窗展示及编辑的属性不保证对应导航参数创建的实例，实例隔离需要由 Android 桥接层补齐。
 
 ## 桥接入口
-- Compose 页面由 [ModulePages.kt](app/src/main/java/com/dqsjqian/ariatools/ui/ModulePages.kt) 注册；各模块在 `Workbench/modules/<module>/platforms/android/` 提供页面与 JNI 绑定。
+- Compose 页面由 [ModulePages.kt](app/src/main/java/com/dqsjqian/ariatools/ui/ModulePages.kt) 注册；各模块在 `modules/<module>/platforms/android/` 提供页面与 JNI 绑定。
 - [JniBridge.kt](app/src/main/java/com/dqsjqian/ariatools/JniBridge.kt) 的 `postToMain` 通过主线程 Handler 驱动原生任务队列。
 - `ViewBindingLabActivity` 另行验证 View-backed `JniAdapter` 绑定路径。
 

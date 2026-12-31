@@ -13,9 +13,9 @@ plugins {
 val dependencyVersions = rootProject.extra["androidDependencyVersions"] as Map<*, *>
 fun dependencyVersion(name: String) = (dependencyVersions[name] ?: error("Missing Android dependency version: $name")).toString()
 
-// AriaTools repository root (contains Workbench/ and build/platforms/android).
+// AriaTools repository root (contains modules/ and build/platforms/android).
 val wbNativeRoot: String = providers.gradleProperty("wbNativeRoot")
-    .orElse("../../..")   // app → platform/android → Workbench → AriaTools root
+    .orElse("../..")   // app → platform/android → AriaTools root
     .get()
 
 android {
@@ -33,8 +33,8 @@ android {
         applicationId = "com.dqsjqian.ariatools"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.3.3"
+        versionCode = 10
+        versionName = "1.3.4"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -65,23 +65,23 @@ android {
     // page per module in platforms/android/), mirroring QT_SOURCES /
     // IOS_SOURCES — the Android twin of the per-platform View layout.
     sourceSets["main"].kotlin.directories.addAll(listOf(
-        "$wbNativeRoot/Workbench/modules/dashboard/platforms/android",
-        "$wbNativeRoot/Workbench/modules/echo/platforms/android",
-        "$wbNativeRoot/Workbench/modules/frameworklab/platforms/android",
-        "$wbNativeRoot/Workbench/modules/notes/platforms/android",
-        "$wbNativeRoot/Workbench/modules/calendar/platforms/android",
-        "$wbNativeRoot/Workbench/modules/tools/platforms/android",
-        "$wbNativeRoot/Workbench/modules/settings/platforms/android",
-        "$wbNativeRoot/Workbench/modules/sync/platforms/android",
-        "$wbNativeRoot/Workbench/modules/tipcalc/platforms/android",
-        "$wbNativeRoot/Workbench/modules/unitconvert/platforms/android",
-        "$wbNativeRoot/Workbench/modules/cart/platforms/android",
-        "$wbNativeRoot/Workbench/modules/signup/platforms/android",
-        "$wbNativeRoot/Workbench/modules/search/platforms/android",
-        "$wbNativeRoot/Workbench/modules/login/platforms/android",
-        "$wbNativeRoot/Workbench/modules/chat/platforms/android",
-        "$wbNativeRoot/Workbench/modules/theme/platforms/android",
-        "$wbNativeRoot/Workbench/modules/wizard/platforms/android",
+        "$wbNativeRoot/modules/dashboard/platforms/android",
+        "$wbNativeRoot/modules/echo/platforms/android",
+        "$wbNativeRoot/modules/frameworklab/platforms/android",
+        "$wbNativeRoot/modules/notes/platforms/android",
+        "$wbNativeRoot/modules/calendar/platforms/android",
+        "$wbNativeRoot/modules/tools/platforms/android",
+        "$wbNativeRoot/modules/settings/platforms/android",
+        "$wbNativeRoot/modules/sync/platforms/android",
+        "$wbNativeRoot/modules/tipcalc/platforms/android",
+        "$wbNativeRoot/modules/unitconvert/platforms/android",
+        "$wbNativeRoot/modules/cart/platforms/android",
+        "$wbNativeRoot/modules/signup/platforms/android",
+        "$wbNativeRoot/modules/search/platforms/android",
+        "$wbNativeRoot/modules/login/platforms/android",
+        "$wbNativeRoot/modules/chat/platforms/android",
+        "$wbNativeRoot/modules/theme/platforms/android",
+        "$wbNativeRoot/modules/wizard/platforms/android",
     ))
 
     buildFeatures {

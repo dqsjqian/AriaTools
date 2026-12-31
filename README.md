@@ -7,11 +7,11 @@
 [Aria](https://github.com/dqsjqian/Aria) · Qt 6 / iOS / Android / Web
 
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![源码版本](https://img.shields.io/badge/AriaTools-v1.3.3-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
+[![源码版本](https://img.shields.io/badge/AriaTools-v1.3.4-green.svg)](https://github.com/dqsjqian/AriaTools/releases)
 [![Framework](https://img.shields.io/badge/Aria-v3.5.1-blueviolet.svg)](https://github.com/dqsjqian/Aria)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-目录职责与模块内分层见 [Workbench 架构说明](Workbench/docs/ARCHITECTURE.md)。
+目录职责与模块内分层见 [Workbench 架构说明](docs/ARCHITECTURE.md)。
 
 第三方组件保留各自许可，见 [第三方许可与分发说明](THIRD_PARTY_NOTICES.md)。Android 构建会将实际依赖的许可文本与来源清单打包到 APK 的 `assets/licenses/`。
 
@@ -46,26 +46,26 @@
 
 ```
 AriaTools/
-├── Workbench/
-│   ├── core/                     # ★ 纯 C++，零平台 UI 依赖
-│   │   ├── utils/                #   wb_utils    工具函数
-│   │   ├── infra/                #   wb_infra    稳定服务（locale/storage/settings/…）+ DI + EventBus
-│   │   ├── module_api/           #   wb_module_api 模块契约（IModule/ModuleContext/NavigationEntryVm）
-│   │   └── app/                  #   wb_core_app 组装层（AppCore + ModulesManifest）
-│   ├── modules/<mod>/            # ★ 业务模块，每个一个静态库
-│   │   ├── viewmodels/           #   VM：全部业务逻辑（Property/Computed/Command）
-│   │   ├── models/ services/     #   Model / Service
-│   │   ├── module/               #   业务入口：IModule 实现 + VM 工厂
-│   │   ├── platforms/qt/         #   View 实现 + 独立 ViewEntry（QT_SOURCES）
-│   │   ├── platforms/ios/        #   UIKit 实现 + 独立 ViewEntry（IOS_SOURCES）
-│   │   ├── platforms/android/    #   Compose Page + 独立 PageEntry
-│   │   └── assets/i18n/          #   模块文案
-│   └── platform/
-│       ├── qt/                   #   Qt 壳（shell + QtViewFactory + UiHelpers）
-│       ├── ios/                  #   iOS 壳（shell + UIViewFactory + IosUi）
-│       ├── android/              #   Android 工程（Compose + typed JniAdapter lab）
-│       └── web/                  #   HTTP/REST/SSE 壳 + 浏览器薄客户端
-└── $FORGEDEPS_HOME/build/aria/<target>               # Aria 框架（pinned fetch：scripts/ci/fetch_aria.py）
+├── core/                         # ★ 纯 C++，零平台 UI 依赖
+│   ├── utils/                    #   wb_utils      工具函数
+│   ├── infra/                    #   wb_infra      稳定服务（locale/storage/settings/…）+ DI + EventBus
+│   ├── module_api/               #   wb_module_api 模块契约（IModule/ModuleContext/NavigationEntryVm）
+│   └── app/                      #   wb_core_app   组装层（AppCore + ModulesManifest）
+├── modules/<mod>/                # ★ 业务模块，每个一个静态库
+│   ├── viewmodels/               #   VM：全部业务逻辑（Property/Computed/Command）
+│   ├── models/ services/         #   Model / Service
+│   ├── module/                   #   业务入口：IModule 实现 + VM 工厂
+│   ├── platforms/qt/             #   View 实现 + 独立 ViewEntry（QT_SOURCES）
+│   ├── platforms/ios/            #   UIKit 实现 + 独立 ViewEntry（IOS_SOURCES）
+│   ├── platforms/android/        #   Compose Page + 独立 PageEntry
+│   └── assets/i18n/              #   模块文案
+├── platform/
+│   ├── qt/                       #   Qt 壳（shell + QtViewFactory + UiHelpers）
+│   ├── ios/                      #   iOS 壳（shell + UIViewFactory + IosUi）
+│   ├── android/                  #   Android 工程（Compose + typed JniAdapter lab）
+│   └── web/                      #   HTTP/REST/SSE 壳 + 浏览器薄客户端
+├── cmake/  tests/                #   模块注册 helper / 整应用回归
+└── scripts/build.py              #   唯一构建入口；Aria 等依赖由 ForgeDeps 按 dependencies.json 准备
 ```
 
 **数据流（JNI side-channel 示意，各平台同构）**：
@@ -114,7 +114,7 @@ AriaTools 基于 Aria 框架 + 各平台原生 View 壳实现，一份 C++ ViewM
 
 AriaTools 的模块在构建时静态链接；新增、删除模块通过重新构建生效。运行时支持槽位启停和注册撤销，没有动态库加载或二进制卸载。
 
-**CMake 自动发现**：`Workbench/CMakeLists.txt` 用 `file(GLOB CONFIGURE_DEPENDS)` 扫描 `modules/*/CMakeLists.txt`，在各自构建目录的 `generated/app/` 下生成 `GeneratedModuleList.h`，`ModulesManifest.cpp` 和 Qt/iOS `ViewManifest` 通过宏展开自动注册；Android 由 `ModulePages.kt` 维护 Compose 入口清单。
+**CMake 自动发现**：根目录 `CMakeLists.txt` 用 `file(GLOB CONFIGURE_DEPENDS)` 扫描 `modules/*/CMakeLists.txt`，在各自构建目录的 `generated/app/` 下生成 `GeneratedModuleList.h`，`ModulesManifest.cpp` 和 Qt/iOS `ViewManifest` 通过宏展开自动注册；Android 由 `ModulePages.kt` 维护 Compose 入口清单。
 
 ### 平台 View 目录契约
 
@@ -135,10 +135,10 @@ AriaTools 的模块在构建时静态链接；新增、删除模块通过重新�
 
 ```bash
 # 1. 创建模块目录
-mkdir -p Workbench/modules/mymod/{module,viewmodels,platforms/{qt,ios,android},assets/i18n}
+mkdir -p modules/mymod/{module,viewmodels,platforms/{qt,ios,android},assets/i18n}
 
 # 2. 写 CMakeLists.txt
-cat > Workbench/modules/mymod/CMakeLists.txt << 'EOF'
+cat > modules/mymod/CMakeLists.txt << 'EOF'
 wb_add_module(NAME mymod
     SOURCES module/MyModModule.cpp
     QT_SOURCES
@@ -158,7 +158,7 @@ EOF
 ### 删除模块
 
 ```bash
-rm -rf Workbench/modules/mymod
+rm -rf modules/mymod
 # 重新构建——CMake 自动移除，编译不报错
 ```
 
@@ -206,7 +206,7 @@ if (auto m = ctx.mounts().resolve(DashboardSlots::kContent)) {
 
 ## 统一 Python 入口
 
-所有平台只有一个入口 `scripts/build.py`（原 `Workbench/scripts/` 下的平台脚本已合并进来）：
+所有平台只有一个入口 `scripts/build.py`：
 
 | 命令 | 作用 |
 |---|---|

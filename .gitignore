@@ -11,9 +11,9 @@ compile_commands.json
 CMakeUserPresets.json
 
 # Android (Gradle / NDK cache)
-Workbench/platform/android/app/.cxx/
-Workbench/platform/android/app/build/
-Workbench/platform/android/.gradle/
+platform/android/app/.cxx/
+platform/android/app/build/
+platform/android/.gradle/
 .gradle/
 
 # IDE

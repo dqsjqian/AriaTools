@@ -39,7 +39,7 @@ ACTIONS = {"run": {"qt", "web", "ios"}, "probe": {"qt", "web"}, "open": {"ios"}}
 
 
 def project(root):
-    if (root / "Workbench/CMakeLists.txt").is_file():
+    if (root / "platform/web/CMakeLists.txt").is_file():
         return "tools"
     if (root / "core/agent").is_dir():
         return "agent"
@@ -171,7 +171,7 @@ def android_toolchain(root, field):
     spec = importlib.util.spec_from_file_location("build_android_dependencies", script)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    project = root / "Workbench/platform/android"
+    project = root / "platform/android"
     document = module.read_json(project / "android-dependencies.json")
     requested = module.requests(document, None, {}, os.environ)
     return module.selected_toolchain(project, requested, document)[field]
@@ -283,7 +283,7 @@ def plan(args, root=ROOT, host=None):
     build = (args.build_dir or (gradle_native if tools_android else root / "build/unified" / suffix)).resolve()
     if args.apk and build != gradle_native.resolve():
         raise ValueError(f"--apk packages the Gradle project's native input {gradle_native}; omit --build-dir")
-    source = root / "Workbench" if kind == "tools" else root
+    source = root
     if args.command == "clean":
         paths = [build]
         if tools_android:

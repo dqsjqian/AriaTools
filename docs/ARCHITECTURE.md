@@ -7,15 +7,15 @@
 
 ```text
 AriaTools/
-├── Workbench/
-│   ├── core/
-│   │   ├── app/               AppCore、模块装配与导航
-│   │   ├── infra/             locale、存储、设置、同步等服务接口与实现
-│   │   ├── module_api/        模块契约、上下文与跨模块能力（header-only）
-│   │   └── utils/             平台无关工具函数
-│   ├── modules/<module>/      每模块的 Model、Service、VM、View 与测试
-│   ├── platform/              Qt、UIKit、Android、Web 入口与平台壳
-│   └── cmake/                 模块注册与独立测试构建 helper
+├── core/
+│   ├── app/                   AppCore、模块装配与导航
+│   ├── infra/                 locale、存储、设置、同步等服务接口与实现
+│   ├── module_api/            模块契约、上下文与跨模块能力（header-only）
+│   └── utils/                 平台无关工具函数
+├── modules/<module>/          每模块的 Model、Service、VM、View 与测试
+├── platform/                  Qt、UIKit、Android、Web 入口与平台壳
+├── cmake/                     模块注册与独立测试构建 helper
+├── tests/                     整应用回归（主程序、i18n、Web 事件）
 ├── scripts/build.py           唯一构建入口：各平台 build/run/probe/open/clean/env
 ├── scripts/ci/                固定版本依赖获取与安全回归
 ├── docs/marketing/            有日期的发布介绍与配图
@@ -98,8 +98,8 @@ AppCore
 
 ## 模块与构建
 
-当前模块列表、平台依赖和完整构建命令统一维护在[仓库 README](../../README.md)。
-所有平台只用 `scripts/build.py` 一个入口（原 `Workbench/scripts/` 的平台脚本已并入），
+当前模块列表、平台依赖和完整构建命令统一维护在[仓库 README](../README.md)。
+所有平台只用 `scripts/build.py` 一个入口，
 构建产物进入根目录的 `build/`：桌面与 iOS 按平台、工具链、配置、架构分目录放在
 `build/unified/`，Android 原生核心固定在 Gradle 工程读取的 `build/platforms/android/`。
 Aria 与第三方 SDK 由入口按依赖锁准备在 ForgeDeps 工作区，无需先单独获取。

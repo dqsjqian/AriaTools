@@ -31,7 +31,7 @@ class BuildEntryTests(unittest.TestCase):
         self.root.mkdir()
 
     def layout(self, kind):
-        markers = {"aria": "modules/abi", "tools": "Workbench", "agent": "core/agent", "tutorial": "demos"}
+        markers = {"aria": "modules/abi", "tools": "platform/web", "agent": "core/agent", "tutorial": "demos"}
         folder = self.root / markers[kind]
         folder.mkdir(parents=True)
         if kind == "tools":
@@ -85,7 +85,7 @@ class BuildEntryTests(unittest.TestCase):
         configure = self.plan("--platform", "web")[0]
         self.assertIn("-DWORKBENCH_TARGET_WEB=ON", configure)
         self.assertIn("-DWORKBENCH_TARGET_QT=OFF", configure)
-        self.assertIn(str(self.root / "Workbench"), configure)
+        self.assertIn(str(self.root), configure)
 
     def test_android_requires_explicit_toolchain(self):
         self.layout("aria")
@@ -401,8 +401,8 @@ class BuildEntryTests(unittest.TestCase):
 
     def test_android_build_stages_gradle_input_and_packages_apk(self):
         self.layout("tools")
-        project = self.root / "Workbench/platform/android"
-        project.mkdir(parents=True)
+        project = self.root / "platform/android"
+        project.mkdir(parents=True, exist_ok=True)
         (project / "gradlew").write_text("", encoding="utf-8")
         sdk = self.root / "sdk"
         tools = sdk / "cmake/3.22.1/bin"
@@ -458,7 +458,7 @@ class BuildEntryTests(unittest.TestCase):
         (target / "nested").mkdir(parents=True)
         build.clean(commands[0][1:], root=self.root)
         self.assertFalse(target.exists())
-        for protected in (self.root / "Workbench", self.root / "build", self.root):
+        for protected in (self.root / "platform", self.root / "build", self.root):
             with self.subTest(path=protected), self.assertRaisesRegex(ValueError, "Refusing"):
                 build.clean([str(protected)], root=self.root)
             self.assertTrue(protected.exists())

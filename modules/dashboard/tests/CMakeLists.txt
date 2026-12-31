@@ -1,5 +1,5 @@
 # dashboard module standalone test project (navigation / VM-layer routing).
-#   cmake -S Workbench/modules/dashboard/tests -B build/mac/modules/dashboard
+#   cmake -S modules/dashboard/tests -B build/mac/modules/dashboard
 #   cmake --build build/mac/modules/dashboard
 #   ctest --test-dir build/mac/modules/dashboard --output-on-failure
 cmake_minimum_required(VERSION 3.21)

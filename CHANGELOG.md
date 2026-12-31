@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.4 — 2026-12-31
+
+- Move the application to the repository root: `core/`, `modules/`, `platform/`, `cmake/` and `tests/` no longer sit below `Workbench/`. Configure with `cmake -S .`; `scripts/build.py` usage is unchanged. Existing build directories have to be configured again.
+
 ## 1.3.3 — 2026-12-30
 
 - Use the prebuilt Aria 3.5.1 and Mira 1.7.0 packages on macOS, iOS, Android, Linux and Windows when one matches the toolchain, and build the locked sources otherwise.

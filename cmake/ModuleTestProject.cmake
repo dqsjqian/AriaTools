@@ -4,7 +4,7 @@
 #  aria + wb_utils + wb_infra + wb_module_api + the module under test.
 #
 #  Usage:
-#    cmake -S Workbench/modules/notes/tests -B build/mac/modules/notes
+#    cmake -S modules/notes/tests -B build/mac/modules/notes
 #    cmake --build build/mac/modules/notes
 #    ctest --test-dir build/mac/modules/notes --output-on-failure
 #  Module test artifacts must belong to the target platform: build/<platform>/modules/<module>.
@@ -18,7 +18,7 @@ cmake_minimum_required(VERSION 3.21)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Same MSVC source-encoding guard as the top-level Workbench/CMakeLists.txt:
+# Same MSVC source-encoding guard as the top-level CMakeLists.txt:
 # without /utf-8, sources containing Chinese comments are read as the system
 # code page (GBK) and multibyte sequences can swallow a closing quote/newline
 # (C2001/C2143). The main build adds this globally; standalone module test
@@ -27,10 +27,9 @@ if(MSVC)
     add_compile_options(/utf-8)
 endif()
 
-get_filename_component(_WB_ROOT "${WB_MOD_DIR}/../.." ABSOLUTE)   # Workbench/
-get_filename_component(_REPO_ROOT "${_WB_ROOT}/.." ABSOLUTE)
+get_filename_component(_WB_ROOT "${WB_MOD_DIR}/../.." ABSOLUTE)   # repository root
 
-set(ARIA_DEPENDENCIES_FILE "${_REPO_ROOT}/dependencies.json" CACHE FILEPATH
+set(ARIA_DEPENDENCIES_FILE "${_WB_ROOT}/dependencies.json" CACHE FILEPATH
     "Shared dependency requests and resolved versions")
 
 list(APPEND CMAKE_MODULE_PATH "${_WB_ROOT}/cmake")
